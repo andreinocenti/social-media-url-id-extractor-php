@@ -19,9 +19,32 @@ $result = $extractor->extract('https://www.youtube.com/shorts/Abc123Xyz12?featur
 echo $result->id;           // Abc123Xyz12
 echo $result->provider;     // Youtube
 echo $result->resourceType; // shorts
+echo $result->canonicalId;  // Abc123Xyz12
+echo $result->linkType;     // direct
 ```
 
-The result also includes the original `url` and an optional `urn`. Unsupported providers or categories throw `Exception`. A URL that does not match its assigned category throws `InvalidArgumentException`.
+Unsupported providers or categories throw `Exception`. A URL that does not match its assigned category throws `InvalidArgumentException`.
+
+## Result fields and 1.x compatibility
+
+`extract()` returns a `SocialMediaUrlIdExtractorDto`. Existing code can keep reading `url`, `id`, `provider` and `resourceType` and using the four-argument constructor. The three new optional constructor arguments default to `null`.
+
+| Field | Meaning |
+| --- | --- |
+| `url` | Original URL, including query and fragment. |
+| `id` | The 1.x identifier. Depending on the URL, this can be a content ID, handle, slug or redirect token. |
+| `provider` | Platform name, such as `LinkedIn` or `Youtube`. |
+| `resourceType` | Resource category, such as `post`, `profile` or `video`. Can be `null` for a redirect with no known category. |
+| `urn` | Full LinkedIn publication URN when available, otherwise `null`. |
+| `canonicalId` | Content ID as a string. Usually matches `id` for direct content links. It is `null` for redirects, profiles, channels and posts without an identifiable content ID. |
+| `linkType` | `direct`, `short` or `share` for extracted URLs. Use this field to detect redirects. |
+
+`json_encode($result)` includes the three new keys even when their values are `null`. If a consumer requires exactly the original four keys, select them before encoding.
+
+```php
+$legacy = array_intersect_key((array) $result, array_flip(['url', 'id', 'provider', 'resourceType']));
+$json = json_encode($legacy, JSON_THROW_ON_ERROR);
+```
 
 ## Query parameters
 
@@ -32,24 +55,44 @@ For Facebook and YouTube, extraction uses the first occurrence of the exact para
 ```php
 $result = $extractor->extract('https://br.linkedin.com/posts/example_update-activity-1234567890123456789-AbCD');
 
-echo $result->id;  // 1234567890123456789
-echo $result->urn; // urn:li:activity:1234567890123456789
+echo $result->id;           // update-activity-1234567890123456789-AbCD
+echo $result->canonicalId;  // 1234567890123456789
+echo $result->urn;          // urn:li:activity:1234567890123456789
+echo $result->resourceType; // post
+echo $result->linkType;     // direct
 ```
 
 Use `urn` to compare LinkedIn publications across feed, embed and post URLs. The namespaces `activity`, `share` and `ugcPost` can contain the same numeric ID and still identify different resources.
 
-Explicit feed and embed URNs accept numeric IDs of any length. For `/posts/` URLs, the extractor infers a URN only when the namespace marker is followed by at least 17 digits. This heuristic avoids treating phrases like `market-share-2025` as publication IDs. Otherwise, `id` keeps the legacy value after the last underscore and `urn` is null.
+For `/posts/` URLs, `id` keeps the text after the last underscore. The extractor examines the full path segment for a namespace marker followed by at least 17 digits. This heuristic leaves `canonicalId` and `urn` null for descriptive slugs such as `market-share-2025`.
 
-## Short links
+For feed and embed URLs with an explicit URN, `id` and `canonicalId` both contain the numeric part as a string, regardless of length. A URL containing `urn:li:share:123` is a direct link.
+
+## Short and share links
 
 ```php
 $result = $extractor->extract('https://lnkd.in/dExample');
 
-echo $result->resourceType; // short_link
+echo $result->resourceType; // profile
 echo $result->id;           // dExample
+echo $result->linkType;     // short
+// $result->canonicalId and $result->urn are null.
 ```
 
-When `resourceType` is `short_link`, `id` contains the redirect token. The destination is unknown. Your application decides whether to follow the redirect. This applies to `lnkd.in`, `t.co`, `fb.watch`, Instagram and Facebook share links, and TikTok's `vm.`, `vt.` and `/t/` links. Consumers that previously treated these as profiles or videos should check `resourceType` before storing a publication ID. A `youtu.be` URL carries the video ID directly and remains a `video`.
+For `short` and `share` links, `id` holds the redirect token. The extractor does not follow redirects, so `canonicalId` and `urn` stay null. A legacy category such as `profile` for `lnkd.in` cannot confirm the destination. A `youtu.be` URL carries the video ID directly.
+
+The table shows the results when the installed validator recognizes each format. Support for individual share routes varies by validator version.
+
+| URL format | `linkType` | `resourceType` |
+| --- | --- | --- |
+| `lnkd.in/TOKEN` | `short` | `profile` |
+| `fb.watch/TOKEN`, TikTok `vm.`, `vt.` and `/t/` links | `short` | `video` |
+| `t.co/TOKEN` | `short` | `null` |
+| `lnkd.in/p/TOKEN`, Facebook `/share/p/TOKEN` | `share` | `post` |
+| Instagram `/share/reel/TOKEN`, Facebook `/share/r/TOKEN` | `share` | `reel` |
+| Facebook `/share/v/TOKEN` | `share` | `video` |
+| Instagram or Facebook `/share/TOKEN` | `share` | `null` |
+| `youtu.be/ID` | `direct` | `video` |
 
 ## Validator compatibility
 
@@ -63,6 +106,8 @@ The [URL validator](https://github.com/andreinocenti/php-social-media-url-valida
 | TikTok `/@user/photo/ID` and `/player/v1/ID` | `post` |
 | TikTok `/v/ID.html` | `video` |
 | YouTube `/live/ID`, `music.youtube.com/watch?v=ID` | `video` |
-| `lnkd.in/p/TOKEN`, Instagram and Facebook `/share/` links, `t.co/TOKEN` | `short_link` |
+| `lnkd.in/p/TOKEN`, Instagram and Facebook `/share/` links, `t.co/TOKEN` | See the short and share links table above |
 
-The constructor accepts an optional `AndreInocenti\SocialMediaUrlValidator\UrlValidator` instance. When the validator exposes `detectLinkType()`, both `short` and `share` produce `short_link` even if the validator also identifies the destination category. A validator can also supply `short_link` directly as the category.
+The extractor constructor accepts an optional `AndreInocenti\SocialMediaUrlValidator\UrlValidator` instance. The extractor supports validators that expose `detectLinkType()` or supply `short_link` as a category. It reports redirects through `linkType` and preserves the 1.x categories for previously supported short links.
+
+Classification alone does not guarantee an ID. For example, a validator can recognize Facebook `video.php` as a video, but extraction still requires a valid `v` parameter.
