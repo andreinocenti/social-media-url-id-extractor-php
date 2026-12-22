@@ -12,6 +12,12 @@ class LinkedInExtractor extends AbstractExtractor implements PlatformExtractorIn
         ['~^(?i:(?:https?://)?lnkd\.in)/p/(?<token>[A-Za-z0-9_-]+)/?(?:[?#].*)?$~', 'share', 'post'],
     ];
 
+    protected function idFromMatches(array $matches): string
+    {
+        // Post patterns also capture the full slug or URN namespace before the legacy ID.
+        return $matches['id'] ?? parent::idFromMatches($matches);
+    }
+
     protected function publicationIdentity(PlatformsCategoriesEnum $category, string $id, array $matches): array
     {
         if (isset($matches['post'])) {

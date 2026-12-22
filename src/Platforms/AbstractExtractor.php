@@ -53,7 +53,7 @@ abstract class AbstractExtractor
         if ($id === null) {
             foreach ($this->getPatterns($category) as $pattern) {
                 if (preg_match($pattern, $url, $matches)) {
-                    $id = $matches['id'] ?? $matches[1];
+                    $id = $this->idFromMatches($matches);
                     break;
                 }
             }
@@ -72,6 +72,11 @@ abstract class AbstractExtractor
             'canonicalId' => $canonicalId,
             'urn' => $urn,
         ];
+    }
+
+    protected function idFromMatches(array $matches): string
+    {
+        return $matches[1];
     }
 
     /** @return array{?string, ?string} Canonical content ID and optional URN. */
