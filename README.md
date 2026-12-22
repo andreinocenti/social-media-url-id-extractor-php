@@ -32,7 +32,9 @@ echo $result->id;  // 1234567890123456789
 echo $result->urn; // urn:li:activity:1234567890123456789
 ```
 
-Use `urn` to compare LinkedIn publications across feed, embed and post URLs. The namespaces `activity`, `share` and `ugcPost` can contain the same numeric ID and still identify different resources. Structured post URLs now return the numeric ID in place of the descriptive slug. Legacy posts without a structured identifier retain their slug and have a null `urn`.
+Use `urn` to compare LinkedIn publications across feed, embed and post URLs. The namespaces `activity`, `share` and `ugcPost` can contain the same numeric ID and still identify different resources.
+
+Explicit feed and embed URNs accept numeric IDs of any length. For `/posts/` URLs, the extractor infers a URN only when the namespace marker is followed by at least 17 digits. This heuristic avoids treating phrases like `market-share-2025` as publication IDs. Otherwise, `id` keeps the legacy value after the last underscore and `urn` is null.
 
 ## Short links
 

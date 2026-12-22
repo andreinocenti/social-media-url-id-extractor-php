@@ -81,6 +81,10 @@ it('preserves the LinkedIn namespace across publication formats', function (stri
 
     $id = '123456789012345678901';
     $urn = "urn:li:{$namespace}:{$id}";
+    $shortUrn = "urn:li:{$namespace}:123";
+    $embedded = $service->extract("https://linkedin.com/embed/feed/update/{$shortUrn}");
+    expect($embedded->id)->toBe('123')->and($embedded->urn)->toBe($shortUrn);
+
     foreach ([
         "https://linkedin.com/feed/update/{$urn}/",
         "https://www.linkedin.com/embed/feed/update/{$urn}?trk=1",

@@ -65,13 +65,12 @@ class LinkedInExtractor extends AbstractExtractor implements PlatformExtractorIn
             case PlatformsCategoriesEnum::ACTIVITY:
                 $host = '^(?:https?://)?(?:[\w-]+\.)?linkedin\.com';
                 $namespace = '(?<namespace>activity|share|ugcPost)';
-                $id = '(?<id>[0-9]+)';
-
                 return [
-                    "~{$host}/(?:embed/)?feed/update/urn:li:{$namespace}:{$id}{$suffix}~i",
-                    "~{$host}/posts/[^/?#\s]+_(?:[^/?#\s]+-)?{$namespace}-{$id}(?:-[a-z0-9_-]+)?{$suffix}~i",
-                    // Legacy posts without a structured ID retain the slug.
-                    "~{$host}/posts/[^/?#\s]+?_([^/?#\s]+){$suffix}~i",
+                    "~{$host}/(?:embed/)?feed/update/urn:li:{$namespace}:(?<id>[0-9]+){$suffix}~i",
+                    // Short numbers in descriptive slugs can be years or counts, e.g. market-share-2025.
+                    "~{$host}/posts/[^/?#\s]+_(?:[^/?#\s]+-)?{$namespace}-(?<id>[0-9]{17,})(?:-[a-z0-9_-]+)?{$suffix}~i",
+                    // Preserve the legacy ID after the last underscore.
+                    "~{$host}/posts/[^/?#\s]+_([^/?#\s]+){$suffix}~i",
                 ];
 
             default:
