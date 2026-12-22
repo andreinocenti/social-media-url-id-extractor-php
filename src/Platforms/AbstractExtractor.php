@@ -28,6 +28,10 @@ abstract class AbstractExtractor
             if (!$category) {
                 throw new \Exception("Social Media resource type is not supported ", 1);
             }
+            $queryId = $this->extractQueryId($url, $category);
+            if ($queryId !== null) {
+                return ['id' => $queryId, 'resourceType' => $resourceType, 'urn' => null];
+            }
             $patterns = $this->getPatterns($category);
         }
 
@@ -45,6 +49,33 @@ abstract class AbstractExtractor
         throw new \InvalidArgumentException(
             sprintf("Unable to extract %s ID from URL '%s'", $resourceType, $url)
         );
+    }
+
+    protected function extractQueryId(string $url, PlatformsCategoriesEnum $resourceType): ?string
+    {
+        return null;
+    }
+
+    protected function queryParameter(string $url, string $name): ?string
+    {
+        $query = parse_url($url, PHP_URL_QUERY);
+        if (!is_string($query)) {
+            return null;
+        }
+
+        // Prefer the first exact key. Keep legacy uppercase keys when no exact key exists.
+        $fallback = null;
+        foreach (explode('&', $query) as $pair) {
+            $parts = explode('=', $pair, 2);
+            if ($parts[0] === $name) {
+                return $parts[1] ?? '';
+            }
+            if ($fallback === null && strcasecmp($parts[0], $name) === 0) {
+                $fallback = $parts[1] ?? '';
+            }
+        }
+
+        return $fallback;
     }
 
     protected function getUrn(array $matches): ?string

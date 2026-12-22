@@ -23,6 +23,10 @@ echo $result->resourceType; // shorts
 
 The result also includes the original `url` and an optional `urn`. Unsupported providers or categories throw `Exception`. A URL that does not match its assigned category throws `InvalidArgumentException`.
 
+## Query parameters
+
+For Facebook and YouTube, extraction uses the first occurrence of the exact parameter name and ignores the fragment. For example, `watch?V=Tracking&v=ActualVideo` returns `ActualVideo`. If the exact name is absent, the first case-insensitive match is used for compatibility. The validator must recognize the URL before these rules apply.
+
 ## LinkedIn publication IDs
 
 ```php

@@ -9,6 +9,27 @@ class YouTubeExtractor extends AbstractExtractor implements PlatformExtractorInt
 {
     private const SHORTS_PATTERN = '~^(?:https?://)?(?:www\.|m\.)?youtube(?:-nocookie)?\.com/shorts/([A-Za-z0-9_-]+)/?(?:[?#].*)?$~i';
 
+    protected function extractQueryId(string $url, PlatformsCategoriesEnum $resourceType): ?string
+    {
+        $parameter = match ($resourceType) {
+            PlatformsCategoriesEnum::VIDEO => 'v',
+            PlatformsCategoriesEnum::PLAYLIST => 'list',
+            default => null,
+        };
+        if ($parameter === null) {
+            return null;
+        }
+
+        // Explicit PLAYLIST calls also accept watch URLs with a list parameter.
+        $route = $parameter === 'list' ? '(?:playlist|watch)' : 'watch';
+        if (!preg_match("~^(?:https?://)?(?:www\.|m\.|music\.)?youtube\.com/{$route}/?\?~i", $url)) {
+            return null;
+        }
+
+        $id = $this->queryParameter($url, $parameter);
+        return preg_match('~^[A-Za-z0-9_-]+\z~', $id ?? '') ? $id : null;
+    }
+
     protected function getPatterns(PlatformsCategoriesEnum $resourceType): array
     {
         switch ($resourceType) {
@@ -17,8 +38,6 @@ class YouTubeExtractor extends AbstractExtractor implements PlatformExtractorInt
 
             case PlatformsCategoriesEnum::VIDEO:
                 return [
-                    // The v parameter can appear anywhere in the query.
-                    '~^(?:https?://)?(?:www\.|m\.|music\.)?youtube\.com/watch/?\?(?:[^&#]*&)*?v=([A-Za-z0-9_-]+)(?:[&#].*)?$~i',
                     '~^(?:https?://)?(?:www\.|m\.)?youtube\.com/live/([A-Za-z0-9_-]+)/?(?:[?#].*)?$~i',
                     // youtu.be curto
                     "~^(?:https?://)?youtu\.be/([A-Za-z0-9_-]+)(?:/)?(?:[&?#].*)?$~i",
@@ -55,11 +74,6 @@ class YouTubeExtractor extends AbstractExtractor implements PlatformExtractorInt
                 return [
                     // Mantemos também aqui se alguém chamar explicitamente CUSTOM
                     "~^(?:https?://)?(?:www\.|m\.)?youtube\.com/c/([A-Za-z0-9_-]+)(?:/)?(?:[&?].*)?$~i",
-                ];
-
-            case PlatformsCategoriesEnum::PLAYLIST:
-                return [
-                    "~[?&]list=([A-Za-z0-9_-]+)(?:[&?].*)?$~i",
                 ];
 
             default:
