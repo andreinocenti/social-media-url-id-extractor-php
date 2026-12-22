@@ -62,6 +62,12 @@ dataset('yt-playlists', [
     'playlist after watch'  => ['https://www.youtube.com/watch?v=VIDEO12345&list=PL1234567890', 'PL1234567890'],
     'playlist with index'   => ['https://www.youtube.com/playlist?list=PL1234567890&index=2', 'PL1234567890'],
     'playlist many qs'      => ['https://www.youtube.com/playlist?foo=1&list=PL1234567890&bar=2', 'PL1234567890'],
+    'short URL'             => ['https://youtu.be/AbC123Xyz12?list=PL1234567890', 'PL1234567890'],
+    'embed'                 => ['https://youtube.com/embed/AbC123Xyz12?list=PL1234567890', 'PL1234567890'],
+    'embed nocookie'        => ['https://www.youtube-nocookie.com/embed/AbC123Xyz12/?rel=0&list=PL_1-2#t=30', 'PL_1-2'],
+    'shorts'                => ['https://youtube.com/shorts/AbC123Xyz12?list=PL1234567890', 'PL1234567890'],
+    'live'                  => ['https://m.youtube.com/live/AbC123Xyz12?LIST=old&list=First&list=Second', 'First'],
+    'music watch'           => ['music.youtube.com/watch?v=AbC123Xyz12&LIST=Legacy', 'Legacy'],
 ]);
 
 dataset('yt-negatives', [
@@ -77,6 +83,14 @@ dataset('yt-negatives', [
     // tipo errado
     ['https://www.youtube.com/playlist?list=PL1234567890',  Cat::VIDEO],   // playlist ≠ video
     ['https://www.youtube.com/watch?v=VIDEO12345',          Cat::PLAYLIST], // video ≠ playlist
+    ['https://example.com/watch?list=PL123',                 Cat::PLAYLIST],
+    ['https://youtu.be.example.com/VIDEO123?list=PL123',     Cat::PLAYLIST],
+    ['https://youtube.com/results?list=PL123',               Cat::PLAYLIST],
+    ['https://youtube.com/shorts/?list=PL123',               Cat::PLAYLIST],
+    ['https://youtube.com/embed/VIDEO123/extra?list=PL123',  Cat::PLAYLIST],
+    ['https://youtu.be/VIDEO123?t=10#?list=PL123',           Cat::PLAYLIST],
+    ['https://youtube.com/live/VIDEO123?list=&list=PL123',   Cat::PLAYLIST],
+    ['https://youtu.be/VIDEO123?list=PL%20123',              Cat::PLAYLIST],
 ]);
 
 

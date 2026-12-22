@@ -20,14 +20,26 @@ class YouTubeExtractor extends AbstractExtractor implements PlatformExtractorInt
             return null;
         }
 
-        // Explicit PLAYLIST calls also accept watch URLs with a list parameter.
         $route = $parameter === 'list' ? '(?:playlist|watch)' : 'watch';
-        if (!preg_match("~^(?:https?://)?(?:www\.|m\.|music\.)?youtube\.com/{$route}/?\?~i", $url)) {
+        $matchesRoute = preg_match("~^(?:https?://)?(?:www\.|m\.|music\.)?youtube\.com/{$route}/?\?~i", $url);
+        if (!$matchesRoute && ($parameter !== 'list' || !$this->matchesVideoPath($url))) {
             return null;
         }
 
         $id = $this->queryParameter($url, $parameter);
         return preg_match('~^[A-Za-z0-9_-]+\z~', $id ?? '') ? $id : null;
+    }
+
+    // An explicit PLAYLIST request can also target a video URL carrying a list parameter.
+    private function matchesVideoPath(string $url): bool
+    {
+        foreach ($this->getPatterns(PlatformsCategoriesEnum::VIDEO) as $pattern) {
+            if (preg_match($pattern, $url)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     protected function getPatterns(PlatformsCategoriesEnum $resourceType): array
