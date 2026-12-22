@@ -46,9 +46,39 @@ $legacy = array_intersect_key((array) $result, array_flip(['url', 'id', 'provide
 $json = json_encode($legacy, JSON_THROW_ON_ERROR);
 ```
 
+### Upgrading from 1.0.x
+
+If you store DTOs with PHP's `serialize()`, refresh cached objects and session entries before reading the new fields. Drain queues containing old DTOs before deploying workers that read those fields, or rebuild the DTOs from their original URLs. PHP's `unserialize()` leaves properties missing from the stored object uninitialized. Reading them directly raises an `Error`. The four original properties remain accessible.
+
+Some Facebook URLs previously returned a PHP filename as the ID. The extractor now handles these cases as follows.
+
+| Facebook URL | Result after upgrading |
+| --- | --- |
+| `profile.php?ref=1&id=00456` | Profile ID `00456`, preserving leading zeros. |
+| `profile.php?id=abc` | Rejected because the supplied profile ID is invalid. |
+| `photo.php?fbid=12345` | Post ID `12345` when the validator classifies the URL as a post. |
+| `video.php?ref=1&v=234` | Video ID `234` when the validator classifies the URL as a video. |
+
+Validator 1.0.11 classifies the last two examples as profiles, so `extract()` throws `InvalidArgumentException` for them. Upgrade the validator alongside the extractor to a release that recognizes these routes before relying on them.
+
 ## Query parameters
 
-For Facebook and YouTube, extraction uses the first occurrence of the exact parameter name and ignores the fragment. For example, `watch?V=Tracking&v=ActualVideo` returns `ActualVideo`. If the exact name is absent, the first case-insensitive match is used for compatibility. The validator must recognize the URL before these rules apply.
+For Facebook and YouTube, extraction uses the first occurrence of the exact parameter name and ignores the fragment. For example, `watch?V=Tracking&v=ActualVideo` returns `ActualVideo`. If the exact name is absent, the first case-insensitive match is used for compatibility. The public `extract()` method requires the validator to recognize the URL first.
+
+Separate parameters with `&`. A second `?` in `watch?v=ABC123?si=xyz` becomes part of the value and causes the video ID to be rejected.
+
+### YouTube playlists
+
+For a video URL that includes `list`, `extract()` follows the validator's category. To request the playlist ID explicitly, use `YouTubeExtractor::extractId()`. This works for `/playlist`, `/watch`, `youtu.be`, `/embed`, `/shorts` and `/live` URLs, including embeds on `youtube-nocookie.com`.
+
+```php
+use AndreInocenti\SocialMediaUrlIdExtractor\Platforms\YouTubeExtractor;
+use AndreInocenti\SocialMediaUrlValidator\Enums\PlatformsCategoriesEnum;
+
+$url = 'https://youtu.be/Abc123Xyz12?list=PL123';
+echo $extractor->extract($url)->id; // Abc123Xyz12
+echo (new YouTubeExtractor())->extractId($url, PlatformsCategoriesEnum::PLAYLIST); // PL123
+```
 
 ## LinkedIn publication IDs
 
@@ -96,7 +126,9 @@ The table shows the results when the installed validator recognizes each format.
 
 ## Validator compatibility
 
-The [URL validator](https://github.com/andreinocenti/php-social-media-url-validator/issues/1) supplies the provider and category. Version 1.0.11 supports YouTube Shorts, X `/statuses/`, LinkedIn activity posts and several short links. The following formats require additional classification support from the validator.
+The [URL validator](https://github.com/andreinocenti/php-social-media-url-validator/issues/1) supplies the provider and category. The extractor supports the validator's 1.x series. Available categories depend on the installed version. For example, the `PLAYLIST` enum case was added in 1.0.4, `STORY` in 1.0.8 and `GROUP` in 1.0.11.
+
+Version 1.0.11 supports YouTube Shorts, X `/statuses/`, LinkedIn activity posts and several short links. The following formats require additional classification support from the validator.
 
 | URL format | Returned `resourceType` |
 | --- | --- |
