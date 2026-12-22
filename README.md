@@ -80,6 +80,8 @@ echo $extractor->extract($url)->id; // Abc123Xyz12
 echo (new YouTubeExtractor())->extractId($url, PlatformsCategoriesEnum::PLAYLIST); // PL123
 ```
 
+When the validator reports `video` for `/embed/videoseries?list=PL123` or `/embed/live_stream?channel=UC123`, the 1.x `id` remains `videoseries` or `live_stream`. Neither URL identifies a specific video, so `canonicalId` is `null`. Skip these results when deduplicating videos by canonical ID. You can still request the playlist ID explicitly for `videoseries`.
+
 ## LinkedIn publication IDs
 
 ```php

@@ -76,6 +76,8 @@ it('preserves direct IDs with the installed validator', function (
     ['https://youtu.be/Abc123Xyz12?t=10#start', PlatformsEnum::YOUTUBE, 'video', 'Abc123Xyz12'],
     ['https://youtu.be/Abc123Xyz12?list=PL123', PlatformsEnum::YOUTUBE, 'video', 'Abc123Xyz12'],
     ['https://youtube.com/embed/Abc123Xyz12?list=PL123', PlatformsEnum::YOUTUBE, 'video', 'Abc123Xyz12'],
+    ['https://youtube.com/watch?v=videoseries', PlatformsEnum::YOUTUBE, 'video', 'videoseries'],
+    ['https://youtu.be/live_stream', PlatformsEnum::YOUTUBE, 'video', 'live_stream'],
     ['https://youtube.com/shorts/Abc123Xyz12?list=PL123', PlatformsEnum::YOUTUBE, 'shorts', 'Abc123Xyz12'],
     ['https://youtube.com/watch?list=PLabc&v=Abc123Xyz12&t=2', PlatformsEnum::YOUTUBE, 'video', 'Abc123Xyz12'],
     ['https://youtube.com/watch?v=ActualVideo&list=PLabc', PlatformsEnum::YOUTUBE, 'video', 'ActualVideo'],
@@ -101,6 +103,20 @@ it('preserves direct IDs with the installed validator', function (
     ['https://www.facebook.com/groups/1234/permalink/56789/?ref=abc', PlatformsEnum::FACEBOOK, 'post', '56789'],
     ['https://instagram.com/stories/example/12345/', PlatformsEnum::INSTAGRAM, 'story', '12345'],
     ['https://linkedin.com/posts/company-share-12345678901234567-name_update', PlatformsEnum::LINKEDIN, 'post', 'update'],
+]);
+
+it('keeps the v1 embed ID without assigning it to a specific video', function (string $url, string $id) {
+    $dto = $this->service->extract($url);
+    expect($dto->id)->toBe($id)
+        ->and($dto->resourceType)->toBe('video')
+        ->and($dto->linkType)->toBe('direct')
+        ->and($dto->canonicalId)->toBeNull()
+        ->and($dto->urn)->toBeNull();
+})->with([
+    ['https://youtube.com/embed/videoseries?list=PLfirst', 'videoseries'],
+    ['https://www.youtube-nocookie.com/embed/videoseries/?list=PLsecond', 'videoseries'],
+    ['https://www.youtube.com/embed/live_stream?channel=UCfirst', 'live_stream'],
+    ['https://youtube-nocookie.com/embed/live_stream?channel=UCsecond', 'live_stream'],
 ]);
 
 it('keeps v1 redirect IDs and categories with the installed validator', function (

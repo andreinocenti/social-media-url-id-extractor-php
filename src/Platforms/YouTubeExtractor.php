@@ -9,6 +9,16 @@ class YouTubeExtractor extends AbstractExtractor implements PlatformExtractorInt
 {
     private const SHORTS_PATTERN = '~^(?:https?://)?(?:www\.|m\.)?youtube(?:-nocookie)?\.com/shorts/([A-Za-z0-9_-]+)/?(?:[?#].*)?$~i';
 
+    protected function publicationIdentity(PlatformsCategoriesEnum $category, string $id, array $matches): array
+    {
+        // These embed routes select a collection or a channel's current stream.
+        if (in_array($matches['embed'] ?? null, ['videoseries', 'live_stream'], true)) {
+            return [null, null];
+        }
+
+        return parent::publicationIdentity($category, $id, $matches);
+    }
+
     protected function extractQueryId(string $url, PlatformsCategoriesEnum $resourceType): ?string
     {
         $parameter = match ($resourceType->value) {
@@ -54,7 +64,7 @@ class YouTubeExtractor extends AbstractExtractor implements PlatformExtractorInt
                     // youtu.be curto
                     "~^(?:https?://)?youtu\.be/([A-Za-z0-9_-]+)(?:/)?(?:[&?#].*)?$~i",
                     // embed (inclui nocookie)
-                    "~^(?:https?://)?(?:www\.|m\.)?youtube(?:-nocookie)?\.com/embed/([A-Za-z0-9_-]+)(?:/)?(?:[&?#].*)?$~i",
+                    "~^(?:https?://)?(?:www\.|m\.)?youtube(?:-nocookie)?\.com/embed/(?<embed>[A-Za-z0-9_-]+)(?:/)?(?:[&?#].*)?$~i",
                     self::SHORTS_PATTERN,
                 ];
 
