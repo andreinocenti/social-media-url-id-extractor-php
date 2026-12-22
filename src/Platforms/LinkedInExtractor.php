@@ -7,20 +7,29 @@ use AndreInocenti\SocialMediaUrlValidator\Enums\PlatformsCategoriesEnum;
 
 class LinkedInExtractor extends AbstractExtractor implements PlatformExtractorInterface
 {
-    protected const SHORT_LINK_PATTERNS = [
-        '~^(?i:(?:https?://)?lnkd\.in)/(?:p/|(?!p(?:[/?#]|$)))(?<token>[A-Za-z0-9_-]+)/?(?:[?#].*)?$~',
+    protected const REDIRECTS = [
+        ['~^(?i:(?:https?://)?lnkd\.in)/(?!p(?:[/?#]|$))(?<token>[A-Za-z0-9_-]+)/?(?:[?#].*)?$~', 'short', 'profile'],
+        ['~^(?i:(?:https?://)?lnkd\.in)/p/(?<token>[A-Za-z0-9_-]+)/?(?:[?#].*)?$~', 'share', 'post'],
     ];
 
-    protected function getUrn(array $matches): ?string
+    protected function publicationIdentity(PlatformsCategoriesEnum $category, string $id, array $matches): array
     {
-        if (!isset($matches['namespace'])) {
-            return null;
+        if (isset($matches['post'])) {
+            // Infer the URN independently of the legacy ID, even if the suffix contains underscores.
+            if (!preg_match('~^.+_(?:.+-)?(activity|share|ugcPost)-([0-9]{17,})(?:-[a-z0-9_-]+)?\z~i', $matches['post'], $parts)) {
+                return [null, null];
+            }
+            [, $namespace, $id] = $parts;
+        } elseif (isset($matches['namespace'])) {
+            $namespace = $matches['namespace'];
+        } else {
+            return [null, null];
         }
 
-        $namespace = strtolower($matches['namespace']);
+        $namespace = strtolower($namespace);
         $namespace = $namespace === 'ugcpost' ? 'ugcPost' : $namespace;
 
-        return "urn:li:{$namespace}:{$matches['id']}";
+        return [$id, "urn:li:{$namespace}:{$id}"];
     }
 
     protected function getPatterns(PlatformsCategoriesEnum $resourceType): array
@@ -43,7 +52,6 @@ class LinkedInExtractor extends AbstractExtractor implements PlatformExtractorIn
                     "~^(?:https?://)?(?:[\\w-]+\\.)?linkedin\\.com/in/{$seg}{$localeOpt}{$suffix}~iu",
                     // /pub/{slug} (legado)
                     "~^(?:https?://)?(?:[\\w-]+\\.)?linkedin\\.com/pub/{$seg}{$localeOpt}{$suffix}~iu",
-                    ...self::SHORT_LINK_PATTERNS,
                 ];
 
             case PlatformsCategoriesEnum::COMPANY:
@@ -67,10 +75,8 @@ class LinkedInExtractor extends AbstractExtractor implements PlatformExtractorIn
                 $namespace = '(?<namespace>activity|share|ugcPost)';
                 return [
                     "~{$host}/(?:embed/)?feed/update/urn:li:{$namespace}:(?<id>[0-9]+){$suffix}~i",
-                    // Short numbers in descriptive slugs can be years or counts, e.g. market-share-2025.
-                    "~{$host}/posts/[^/?#\s]+_(?:[^/?#\s]+-)?{$namespace}-(?<id>[0-9]{17,})(?:-[a-z0-9_-]+)?{$suffix}~i",
-                    // Preserve the legacy ID after the last underscore.
-                    "~{$host}/posts/[^/?#\s]+_([^/?#\s]+){$suffix}~i",
+                    // Keep the v1 ID after the last underscore and the full segment for URN extraction.
+                    "~{$host}/posts/(?<post>[^/?#\s]+_(?<id>[^/?#\s]+)){$suffix}~i",
                 ];
 
             default:

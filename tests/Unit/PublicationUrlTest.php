@@ -45,6 +45,8 @@ it('extracts new publication formats after classification', function (
         ->and($dto->provider)->toBe($provider->value)
         ->and($dto->resourceType)->toBe($type)
         ->and($dto->id)->toBe($id)
+        ->and($dto->canonicalId)->toBe($id)
+        ->and($dto->linkType)->toBe('direct')
         ->and($dto->urn)->toBeNull();
 })->with([
     ['https://www.youtube.com/live/Abc123Xyz12/?t=30#x', Provider::YOUTUBE, 'video', 'Abc123Xyz12'],
@@ -73,18 +75,32 @@ it('extracts new publication formats after classification', function (
     ['https://www.tiktok.com/player/v1/12345/?music_info=1#test', Provider::TIKTOK, 'post', '12345'],
     ['https://www.tiktok.com/player/v1/12345?autoplay=1', Provider::TIKTOK, 'video', '12345'],
     ['https://www.tiktok.com/v/12345.html/#x', Provider::TIKTOK, 'video', '12345'],
-    ['https://lnkd.in/p/dEx-Am_ple/?trk=test', Provider::LINKEDIN, 'short_link', 'dEx-Am_ple'],
-    ['https://lnkd.in/dExample', Provider::LINKEDIN, 'short_link', 'dExample'],
-    ['https://lnkd.in/P', Provider::LINKEDIN, 'short_link', 'P'],
-    ['https://instagram.com/share/AbC_12/?x=1', Provider::INSTAGRAM, 'short_link', 'AbC_12'],
-    ['https://www.instagram.com/share/reel/AbC_12/', Provider::INSTAGRAM, 'short_link', 'AbC_12'],
-    ['https://facebook.com/share/p/AbC_12/', Provider::FACEBOOK, 'short_link', 'AbC_12'],
-    ['https://www.facebook.com/share/r/AbC_12/?x=1', Provider::FACEBOOK, 'short_link', 'AbC_12'],
-    ['https://fb.watch/AbC-12/', Provider::FACEBOOK, 'short_link', 'AbC-12'],
-    ['https://vm.tiktok.com/AbC-12/', Provider::TIKTOK, 'short_link', 'AbC-12'],
-    ['https://vt.tiktok.com/AbC_12/', Provider::TIKTOK, 'short_link', 'AbC_12'],
-    ['https://tiktok.com/t/AbC_12/', Provider::TIKTOK, 'short_link', 'AbC_12'],
-    ['https://t.co/AbC123/?utm=test#x', Provider::X, 'short_link', 'AbC123'],
+]);
+
+it('separates link type from resource type for validators reporting only short_link', function (
+    string $url, Provider $provider, string $linkType, ?string $category, string $token
+) {
+    $dto = extractorWithClassification($provider, 'short_link')->extract($url);
+    expect($dto->resourceType)->toBe($category)
+        ->and($dto->linkType)->toBe($linkType)
+        ->and($dto->id)->toBe($token)
+        ->and($dto->canonicalId)->toBeNull()
+        ->and($dto->urn)->toBeNull();
+})->with([
+    ['https://lnkd.in/p/dEx-Am_ple/?trk=test', Provider::LINKEDIN, 'share', 'post', 'dEx-Am_ple'],
+    ['https://lnkd.in/dExample', Provider::LINKEDIN, 'short', 'profile', 'dExample'],
+    ['https://lnkd.in/P', Provider::LINKEDIN, 'short', 'profile', 'P'],
+    ['https://instagram.com/share/AbC_12/?x=1', Provider::INSTAGRAM, 'share', null, 'AbC_12'],
+    ['https://www.instagram.com/share/reel/AbC_12/', Provider::INSTAGRAM, 'share', 'reel', 'AbC_12'],
+    ['https://facebook.com/share/p/AbC_12/', Provider::FACEBOOK, 'share', 'post', 'AbC_12'],
+    ['https://www.facebook.com/share/r/AbC_12/?x=1', Provider::FACEBOOK, 'share', 'reel', 'AbC_12'],
+    ['https://facebook.com/share/v/AbC_12/', Provider::FACEBOOK, 'share', 'video', 'AbC_12'],
+    ['https://facebook.com/share/AbC_12/', Provider::FACEBOOK, 'share', null, 'AbC_12'],
+    ['https://fb.watch/AbC-12/', Provider::FACEBOOK, 'short', 'video', 'AbC-12'],
+    ['https://vm.tiktok.com/AbC-12/', Provider::TIKTOK, 'short', 'video', 'AbC-12'],
+    ['https://vt.tiktok.com/AbC_12/', Provider::TIKTOK, 'short', 'video', 'AbC_12'],
+    ['https://tiktok.com/t/AbC_12/', Provider::TIKTOK, 'short', 'video', 'AbC_12'],
+    ['https://t.co/AbC123/?utm=test#x', Provider::X, 'short', null, 'AbC123'],
 ]);
 
 it('preserves the LinkedIn namespace across publication formats', function (string $namespace) {
@@ -94,16 +110,18 @@ it('preserves the LinkedIn namespace across publication formats', function (stri
     $urn = "urn:li:{$namespace}:{$id}";
     $shortUrn = "urn:li:{$namespace}:123";
     $embedded = $service->extract("https://linkedin.com/embed/feed/update/{$shortUrn}");
-    expect($embedded->id)->toBe('123')->and($embedded->urn)->toBe($shortUrn);
+    expect($embedded->id)->toBe('123')->and($embedded->canonicalId)->toBe('123')->and($embedded->urn)->toBe($shortUrn);
 
     foreach ([
-        "https://linkedin.com/feed/update/{$urn}/",
-        "https://www.linkedin.com/embed/feed/update/{$urn}?trk=1",
-        "https://br.linkedin.com/posts/example_update-{$namespace}-{$id}-AbCD/?x=1#top",
-        "https://linkedin.com/posts/example_{$namespace}-{$id}",
-    ] as $url) {
+        "https://linkedin.com/feed/update/{$urn}/" => $id,
+        "https://www.linkedin.com/embed/feed/update/{$urn}?trk=1" => $id,
+        "https://br.linkedin.com/posts/example_update-{$namespace}-{$id}-AbCD/?x=1#top" => "update-{$namespace}-{$id}-AbCD",
+        "https://linkedin.com/posts/example_{$namespace}-{$id}" => "{$namespace}-{$id}",
+    ] as $url => $legacyId) {
         $dto = $service->extract($url);
-        expect($dto->id)->toBe($id)
+        expect($dto->id)->toBe($legacyId)
+            ->and($dto->canonicalId)->toBe($id)
+            ->and($dto->linkType)->toBe('direct')
             ->and($dto->urn)->toBe($urn)
             ->and($dto->resourceType)->toBe('post');
     }
@@ -134,6 +152,8 @@ it('rejects malformed or mismatched classified URLs', function (string $url, Pro
     ['https://facebook.com/watch?ref=v=123', Provider::FACEBOOK, 'video'],
     ['https://facebook.com/watch?ref=/videos/123', Provider::FACEBOOK, 'video'],
     ['https://facebook.com/video.php?v=abc&v=123', Provider::FACEBOOK, 'video'],
+    ['https://facebook.com/video.php?ref=share', Provider::FACEBOOK, 'video'],
+    ['https://facebook.com/video.php?v=', Provider::FACEBOOK, 'video'],
     ['https://facebook.com/video.php?ref=1&v=234', Provider::FACEBOOK, 'profile'],
     ['https://facebook.com/profile.php?id=&id=456', Provider::FACEBOOK, 'profile'],
     ['https://facebook.com/profile.php?id=bad#next=/instagram', Provider::FACEBOOK, 'profile'],
@@ -158,7 +178,10 @@ it('uses the link type even when the validator supplies a destination category',
     string $url, Provider $provider, ?string $category, string $linkType, string $id
 ) {
     $dto = extractorWithClassification($provider, $category, $linkType)->extract($url);
-    expect($dto->resourceType)->toBe('short_link')
+    $expectedCategory = $provider === Provider::LINKEDIN && $linkType === 'short' ? 'profile' : $category;
+    expect($dto->resourceType)->toBe($expectedCategory)
+        ->and($dto->linkType)->toBe($linkType)
+        ->and($dto->canonicalId)->toBeNull()
         ->and($dto->id)->toBe($id)
         ->and($dto->provider)->toBe($provider->value)
         ->and($dto->urn)->toBeNull();

@@ -14,14 +14,16 @@ use AndreInocenti\SocialMediaUrlValidator\UrlValidator;
 
 class SocialMediaUrlIdExtractor
 {
-    public function __construct(private readonly UrlValidator $validator = new UrlValidator())
+    public function __construct(private readonly ?UrlValidator $validator = null)
     {
     }
 
     /** @throws \Exception When the URL is unsupported or has no extractable ID. */
     public function extract(string $url): ?SocialMediaUrlIdExtractorDto
     {
-        $provider = PlatformsEnum::tryFrom($this->validator->detectSocialMedia($url) ?? '');
+        // A subclass written for 1.0 may have its own constructor without a parent call.
+        $validator = $this->validator ?? new UrlValidator();
+        $provider = PlatformsEnum::tryFrom($validator->detectSocialMedia($url) ?? '');
         $extractor = match ($provider) {
             PlatformsEnum::INSTAGRAM => new InstagramExtractor(),
             PlatformsEnum::FACEBOOK => new FacebookExtractor(),
@@ -32,19 +34,11 @@ class SocialMediaUrlIdExtractor
             default => throw new \Exception("Provider (Social Media) is not supported ", 1),
         };
 
-        // A share can have a known content category but only expose a redirect token.
-        $linkType = method_exists($this->validator, 'detectLinkType')
-            ? $this->validator->detectLinkType($url)
+        $category = $validator->detectSocialMediaCategory($url);
+        $linkType = method_exists($validator, 'detectLinkType')
+            ? $validator->detectLinkType($url)
             : null;
-        $resourceType = match ($linkType) {
-            'share', 'short' => 'short_link',
-            default => $this->validator->detectSocialMediaCategory($url),
-        };
-        if (!$resourceType) {
-            throw new \Exception("Social Media resource type is not supported ", 1);
-        }
-
-        $identity = $extractor->extractIdentity($url, $resourceType);
+        $identity = $extractor->extractIdentity($url, $category, $linkType);
 
         return new SocialMediaUrlIdExtractorDto(
             url: $url,
@@ -52,6 +46,8 @@ class SocialMediaUrlIdExtractor
             provider: $provider->value,
             resourceType: $identity['resourceType'],
             urn: $identity['urn'],
+            canonicalId: $identity['canonicalId'],
+            linkType: $identity['linkType'],
         );
     }
 }

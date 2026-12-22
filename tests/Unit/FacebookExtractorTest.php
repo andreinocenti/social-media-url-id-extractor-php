@@ -63,6 +63,7 @@ dataset('fb-videos', [
     'fb.watch'           => ['https://fb.watch/abcDEF123',                                 'abcDEF123'],
     'fb.watch slash'     => ['https://fb.watch/abcDEF123/',                                'abcDEF123'],
     'fb.watch query'     => ['https://fb.watch/abcDEF123?test=123',                        'abcDEF123'],
+    'fb.watch legacy &'  => ['https://fb.watch/abcDEF123/&tracking=1',                     'abcDEF123'],
     // reel (tratado como vídeo)
     'reel'               => ['https://www.facebook.com/reel/1234567890123456/',            '1234567890123456'],
 ]);

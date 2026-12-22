@@ -9,9 +9,12 @@ class FacebookExtractor extends AbstractExtractor implements PlatformExtractorIn
 {
     private const HOST = '(?:[\w-]+\.)?facebook\.com';
 
-    protected const SHORT_LINK_PATTERNS = [
-        '~^(?:https?://)?fb\.watch/(?<token>[A-Za-z0-9_-]+)/?(?:[?#].*)?$~i',
-        '~^(?:https?://)?(?:[\w-]+\.)?facebook\.com/share/(?:[prv]/|(?![prv](?:[/?#]|$)))(?<token>[A-Za-z0-9_-]+)/?(?:[?#].*)?$~i',
+    protected const REDIRECTS = [
+        ['~^(?:https?://)?fb\.watch/(?<token>[A-Za-z0-9_-]+)/?(?:[?#&].*)?$~i', 'short', 'video'],
+        ['~^(?:https?://)?' . self::HOST . '/share/p/(?<token>[A-Za-z0-9_-]+)/?(?:[?#].*)?$~i', 'share', 'post'],
+        ['~^(?:https?://)?' . self::HOST . '/share/r/(?<token>[A-Za-z0-9_-]+)/?(?:[?#].*)?$~i', 'share', 'reel'],
+        ['~^(?:https?://)?' . self::HOST . '/share/v/(?<token>[A-Za-z0-9_-]+)/?(?:[?#].*)?$~i', 'share', 'video'],
+        ['~^(?:https?://)?' . self::HOST . '/share/(?![prv](?:[/?#]|$))(?<token>[A-Za-z0-9_-]+)/?(?:[?#].*)?$~i', 'share', null],
     ];
 
     protected function extractQueryId(string $url, PlatformsCategoriesEnum $resourceType): ?string
@@ -112,7 +115,6 @@ class FacebookExtractor extends AbstractExtractor implements PlatformExtractorIn
                 return [
                     // /{page}/videos/{id}
                     "~^(?:https?://)?{$host}/[^/?#\s]+/videos/(\\d+){$suffix}~i",
-                    ...self::SHORT_LINK_PATTERNS,
                     // reel/{id}
                     "~^(?:https?://)?{$host}/reel/([A-Za-z0-9]+){$suffix}~i",
                 ];

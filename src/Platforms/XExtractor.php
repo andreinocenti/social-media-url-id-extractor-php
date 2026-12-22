@@ -7,8 +7,8 @@ use AndreInocenti\SocialMediaUrlValidator\Enums\PlatformsCategoriesEnum;
 
 class XExtractor extends AbstractExtractor implements PlatformExtractorInterface
 {
-    protected const SHORT_LINK_PATTERNS = [
-        '~^(?:https?://)?t\.co/(?<token>[A-Za-z0-9_-]+)/?(?:[?#].*)?$~i',
+    protected const REDIRECTS = [
+        ['~^(?:https?://)?t\.co/(?<token>[A-Za-z0-9_-]+)/?(?:[?#].*)?$~i', 'short', null],
     ];
 
     protected function getPatterns(PlatformsCategoriesEnum $resourceType): array

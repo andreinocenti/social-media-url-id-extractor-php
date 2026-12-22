@@ -7,8 +7,8 @@ use AndreInocenti\SocialMediaUrlValidator\Enums\PlatformsCategoriesEnum;
 
 class TikTokExtractor extends AbstractExtractor implements PlatformExtractorInterface
 {
-    protected const SHORT_LINK_PATTERNS = [
-        '~^(?:https?://)?(?:(?:vm|vt)\.tiktok\.com|(?:www\.)?tiktok\.com/t)/(?<token>[A-Za-z0-9_-]+)/?(?:[?#].*)?$~i',
+    protected const REDIRECTS = [
+        ['~^(?:https?://)?(?:(?:vm|vt)\.tiktok\.com|(?:www\.)?tiktok\.com/t)/(?<token>[A-Za-z0-9_-]+)/?(?:[?#].*)?$~i', 'short', 'video'],
     ];
 
     protected function getPatterns(PlatformsCategoriesEnum $resourceType): array
@@ -30,7 +30,6 @@ class TikTokExtractor extends AbstractExtractor implements PlatformExtractorInte
                     "~^(?:https?://)?(?:www\.|m\.)?tiktok\.com/@[^/?#\s]+/video/([0-9A-Za-z_-]+){$suffix}~i",
                     $player,
                     "~^(?:https?://)?(?:www\.|m\.)?tiktok\.com/v/([0-9]+)\.html{$suffix}~i",
-                    ...self::SHORT_LINK_PATTERNS,
 
                     // Embeds: /embed/{id} e /embed/v2/{id}
                     "~^(?:https?://)?(?:www\\.)?tiktok\\.com/embed/(?:v2/)?([0-9]+)" . $suffix . "~i",

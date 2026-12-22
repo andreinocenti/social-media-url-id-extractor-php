@@ -6,7 +6,8 @@ use AndreInocenti\SocialMediaUrlValidator\Enums\PlatformsCategoriesEnum;
 
 abstract class AbstractExtractor
 {
-    protected const SHORT_LINK_PATTERNS = [];
+    /** @var list<array{string, string, ?string}> Pattern, link type and compatible resource category. */
+    protected const REDIRECTS = [];
 
     public function extractId(string $url, PlatformsCategoriesEnum $resourceType): string
     {
@@ -15,40 +16,73 @@ abstract class AbstractExtractor
 
     /**
      * @internal
-     * @return array{id: string, resourceType: string, urn: ?string}
+     * @return array{id: string, resourceType: ?string, urn: ?string, canonicalId: ?string, linkType: string}
      * @throws \Exception If the category is unknown or the ID is missing.
      */
-    public function extractIdentity(string $url, string $resourceType): array
+    public function extractIdentity(string $url, ?string $resourceType, ?string $linkType = null): array
     {
-        // Validator 1.0.11 has no short_link enum case.
-        if ($resourceType === 'short_link') {
-            $patterns = static::SHORT_LINK_PATTERNS;
-        } else {
-            $category = PlatformsCategoriesEnum::tryFrom($resourceType);
-            if (!$category) {
-                throw new \Exception("Social Media resource type is not supported ", 1);
+        $redirect = $resourceType === 'short_link' || $linkType === 'short' || $linkType === 'share';
+        $legacyCategory = $resourceType === 'user' ? 'profile' : $resourceType;
+        foreach (static::REDIRECTS as [$pattern, $type, $category]) {
+            // Validator 1.0.11 reports some short links as profiles or videos.
+            if (!$redirect && ($type !== 'short' || $category === null || $category !== $legacyCategory)) {
+                continue;
             }
-            $queryId = $this->extractQueryId($url, $category);
-            if ($queryId !== null) {
-                return ['id' => $queryId, 'resourceType' => $resourceType, 'urn' => null];
-            }
-            $patterns = $this->getPatterns($category);
-        }
-
-        foreach ($patterns as $pattern) {
             if (preg_match($pattern, $url, $matches)) {
-                // Older validators classify some redirect tokens as profiles or videos.
                 return [
-                    'id' => $matches['token'] ?? $matches['id'] ?? $matches[1],
-                    'resourceType' => isset($matches['token']) ? 'short_link' : $resourceType,
-                    'urn' => $this->getUrn($matches),
+                    'id' => $matches['token'],
+                    'resourceType' => $category,
+                    'linkType' => $type,
+                    'canonicalId' => null,
+                    'urn' => null,
                 ];
             }
         }
 
-        throw new \InvalidArgumentException(
-            sprintf("Unable to extract %s ID from URL '%s'", $resourceType, $url)
-        );
+        if ($redirect) {
+            throw new \InvalidArgumentException("Unable to extract redirect token from URL '{$url}'");
+        }
+
+        $category = PlatformsCategoriesEnum::tryFrom($resourceType ?? '');
+        if (!$category) {
+            throw new \Exception("Social Media resource type is not supported ", 1);
+        }
+
+        $id = $this->extractQueryId($url, $category);
+        $matches = [];
+        if ($id === null) {
+            foreach ($this->getPatterns($category) as $pattern) {
+                if (preg_match($pattern, $url, $matches)) {
+                    $id = $matches['id'] ?? $matches[1];
+                    break;
+                }
+            }
+        }
+        if ($id === null) {
+            throw new \InvalidArgumentException(
+                sprintf("Unable to extract %s ID from URL '%s'", $resourceType, $url)
+            );
+        }
+
+        [$canonicalId, $urn] = $this->publicationIdentity($category, $id, $matches);
+        return [
+            'id' => $id,
+            'resourceType' => $resourceType,
+            'linkType' => 'direct',
+            'canonicalId' => $canonicalId,
+            'urn' => $urn,
+        ];
+    }
+
+    /** @return array{?string, ?string} Canonical content ID and optional URN. */
+    protected function publicationIdentity(PlatformsCategoriesEnum $category, string $id, array $matches): array
+    {
+        return match ($category) {
+            PlatformsCategoriesEnum::POST, PlatformsCategoriesEnum::VIDEO, PlatformsCategoriesEnum::SHORTS,
+            PlatformsCategoriesEnum::REEL, PlatformsCategoriesEnum::STORY, PlatformsCategoriesEnum::IGTV,
+            PlatformsCategoriesEnum::PLAYLIST => [$id, null],
+            default => [null, null],
+        };
     }
 
     protected function extractQueryId(string $url, PlatformsCategoriesEnum $resourceType): ?string
@@ -76,11 +110,6 @@ abstract class AbstractExtractor
         }
 
         return $fallback;
-    }
-
-    protected function getUrn(array $matches): ?string
-    {
-        return null;
     }
 
     /** @return string[] */

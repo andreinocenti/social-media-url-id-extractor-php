@@ -7,8 +7,9 @@ use AndreInocenti\SocialMediaUrlValidator\Enums\PlatformsCategoriesEnum;
 
 class InstagramExtractor extends AbstractExtractor implements PlatformExtractorInterface
 {
-    protected const SHORT_LINK_PATTERNS = [
-        '~^(?:https?://)?(?:www\.)?instagram\.com/share/(?:reel/|(?!reel(?:[/?#]|$)))(?<token>[A-Za-z0-9_-]+)/?(?:[?#].*)?$~i',
+    protected const REDIRECTS = [
+        ['~^(?:https?://)?(?:www\.)?instagram\.com/share/reel/(?<token>[A-Za-z0-9_-]+)/?(?:[?#].*)?$~i', 'share', 'reel'],
+        ['~^(?:https?://)?(?:www\.)?instagram\.com/share/(?!reel(?:[/?#]|$))(?<token>[A-Za-z0-9_-]+)/?(?:[?#].*)?$~i', 'share', null],
     ];
 
     protected function getPatterns(PlatformsCategoriesEnum $resourceType): array
