@@ -77,10 +77,9 @@ abstract class AbstractExtractor
     /** @return array{?string, ?string} Canonical content ID and optional URN. */
     protected function publicationIdentity(PlatformsCategoriesEnum $category, string $id, array $matches): array
     {
-        return match ($category) {
-            PlatformsCategoriesEnum::POST, PlatformsCategoriesEnum::VIDEO, PlatformsCategoriesEnum::SHORTS,
-            PlatformsCategoriesEnum::REEL, PlatformsCategoriesEnum::STORY, PlatformsCategoriesEnum::IGTV,
-            PlatformsCategoriesEnum::PLAYLIST => [$id, null],
+        // Earlier 1.x validators do not define every category enum case.
+        return match ($category->value) {
+            'post', 'video', 'shorts', 'reel', 'story', 'igtv', 'playlist' => [$id, null],
             default => [null, null],
         };
     }

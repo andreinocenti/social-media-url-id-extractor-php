@@ -44,9 +44,9 @@ class LinkedInExtractor extends AbstractExtractor implements PlatformExtractorIn
         // sufixo de idioma opcional em perfis: /pt, /de, /pt-br, etc.
         $localeOpt = '(?:/[a-z]{2}(?:-[a-z]{2})?)?';
 
-        switch ($resourceType) {
-            case PlatformsCategoriesEnum::USER:
-            case PlatformsCategoriesEnum::PROFILE:
+        switch ($resourceType->value) {
+            case 'user':
+            case 'profile':
                 return [
                     // /in/{slug} [+ opcional /pt, /de, /pt-br...]
                     "~^(?:https?://)?(?:[\\w-]+\\.)?linkedin\\.com/in/{$seg}{$localeOpt}{$suffix}~iu",
@@ -54,7 +54,7 @@ class LinkedInExtractor extends AbstractExtractor implements PlatformExtractorIn
                     "~^(?:https?://)?(?:[\\w-]+\\.)?linkedin\\.com/pub/{$seg}{$localeOpt}{$suffix}~iu",
                 ];
 
-            case PlatformsCategoriesEnum::COMPANY:
+            case 'company':
                 return [
                     // company | showcase | school (todas tratadas como "empresa/página")
                     // aceita abas comuns e também /admin e /admin/updates
@@ -63,14 +63,14 @@ class LinkedInExtractor extends AbstractExtractor implements PlatformExtractorIn
                         . "(?:/{$seg})?)?{$suffix}~iu",
                 ];
 
-            case PlatformsCategoriesEnum::GROUP:
+            case 'group':
                 return [
                     // /groups/{id}/  — aceita qualquer subdomínio (www, br, pt…), barra/qs/fragmento opcionais
                     "~^(?:https?://)?(?:[\\w-]+\\.)?linkedin\\.com/groups/(\\d+){$suffix}~i",
                 ];
 
-            case PlatformsCategoriesEnum::POST:
-            case PlatformsCategoriesEnum::ACTIVITY:
+            case 'post':
+            case 'activity':
                 $host = '^(?:https?://)?(?:[\w-]+\.)?linkedin\.com';
                 $namespace = '(?<namespace>activity|share|ugcPost)';
                 return [

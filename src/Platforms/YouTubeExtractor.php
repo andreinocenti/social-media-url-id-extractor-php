@@ -11,9 +11,9 @@ class YouTubeExtractor extends AbstractExtractor implements PlatformExtractorInt
 
     protected function extractQueryId(string $url, PlatformsCategoriesEnum $resourceType): ?string
     {
-        $parameter = match ($resourceType) {
-            PlatformsCategoriesEnum::VIDEO => 'v',
-            PlatformsCategoriesEnum::PLAYLIST => 'list',
+        $parameter = match ($resourceType->value) {
+            'video' => 'v',
+            'playlist' => 'list',
             default => null,
         };
         if ($parameter === null) {
