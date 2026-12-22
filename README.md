@@ -69,7 +69,9 @@ Separate parameters with `&`. A second `?` in `watch?v=ABC123?si=xyz` becomes pa
 
 ### YouTube playlists
 
-For a video URL that includes `list`, `extract()` follows the validator's category. To request the playlist ID explicitly, use `YouTubeExtractor::extractId()`. This works for `/playlist`, `/watch`, `youtu.be`, `/embed`, `/shorts` and `/live` URLs, including embeds on `youtube-nocookie.com`.
+For a URL that includes `list`, `extract()` follows the validator's category. To request the playlist ID explicitly, use `YouTubeExtractor::extractId()`. This works for `/playlist`, `/watch`, `youtu.be`, `/embed`, `/shorts`, `/live` and supported channel and user URLs. The extractor accepts a single trailing slash in a YouTube `v` or `list` value and strips it from the ID.
+
+Playlist embeds such as `/embed?listType=playlist&list=PL123` work with or without a video ID on both `youtube.com` and `youtube-nocookie.com`. The explicit playlist request accepts an omitted `listType` or `listType=playlist`. Other values such as `user_uploads` and `search` give `list` a different meaning and are rejected.
 
 ```php
 use AndreInocenti\SocialMediaUrlIdExtractor\Platforms\YouTubeExtractor;

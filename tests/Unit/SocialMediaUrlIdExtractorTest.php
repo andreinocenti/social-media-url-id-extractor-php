@@ -62,7 +62,7 @@ it('preserves direct IDs with the installed validator', function (
         ->and($dto->urn)->toBe($urn);
     $canonicalId = match (true) {
         $provider === PlatformsEnum::LINKEDIN => $urn === null ? null : explode(':', $urn)[3],
-        $type === 'profile', $type === 'channel' => null,
+        $type === 'profile', $type === 'channel', $type === 'custom' => null,
         default => $id,
     };
     expect($dto->canonicalId)->toBe($canonicalId);
@@ -84,6 +84,8 @@ it('preserves direct IDs with the installed validator', function (
     ['https://youtube.com/watch?list=P&V=TRACKING&v=ActualVideo', PlatformsEnum::YOUTUBE, 'video', 'ActualVideo'],
     ['https://youtube.com/watch?V=LegacyVideo', PlatformsEnum::YOUTUBE, 'video', 'LegacyVideo'],
     ['https://youtube.com/playlist?list=First&list=Second', PlatformsEnum::YOUTUBE, 'playlist', 'First'],
+    ['https://youtube.com/c/Example?list=PLabc', PlatformsEnum::YOUTUBE, 'custom', 'Example'],
+    ['https://youtube.com/channel/UCexample?list=PLabc', PlatformsEnum::YOUTUBE, 'channel', 'UCexample'],
     ['https://facebook.com/profile.php?ref=1&id=00456#top', PlatformsEnum::FACEBOOK, 'profile', '00456'],
     ['https://facebook.com/profile.php?ref=1', PlatformsEnum::FACEBOOK, 'profile', 'profile.php'],
     ['https://x.com/example/statuses/12345', PlatformsEnum::X, 'post', '12345'],

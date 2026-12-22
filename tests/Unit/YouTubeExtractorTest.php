@@ -17,6 +17,8 @@ dataset('yt-videos', [
     'watch slash before ?'  => ['https://www.youtube.com/watch/?v=VIDEO12345', 'VIDEO12345'],
     'watch with t'          => ['https://youtube.com/watch?v=VIDEO12345&t=42s', 'VIDEO12345'],
     'watch with si'         => ['https://youtube.com/watch?v=VIDEO12345&si=abc_def', 'VIDEO12345'],
+    'watch slash in ID'     => ['https://youtube.com/watch?v=Abc123Xyz12/&t=12', 'Abc123Xyz12'],
+    'music watch slash'     => ['https://music.youtube.com/watch?V=AbC123/', 'AbC123'],
 
     'youtu.be basic'        => ['https://youtu.be/SHORT67890', 'SHORT67890'],
     'youtu.be slash'        => ['https://youtu.be/SHORT67890/', 'SHORT67890'],
@@ -68,6 +70,15 @@ dataset('yt-playlists', [
     'shorts'                => ['https://youtube.com/shorts/AbC123Xyz12?list=PL1234567890', 'PL1234567890'],
     'live'                  => ['https://m.youtube.com/live/AbC123Xyz12?LIST=old&list=First&list=Second', 'First'],
     'music watch'           => ['music.youtube.com/watch?v=AbC123Xyz12&LIST=Legacy', 'Legacy'],
+    'playlist slash in ID'  => ['https://www.youtube.com/playlist?ref=test&LIST=PL_1-2/#top', 'PL_1-2'],
+    'playlist embed'        => ['https://youtube.com/embed?listType=playlist&list=PLabc', 'PLabc'],
+    'embed default type'    => ['https://www.youtube-nocookie.com/embed/?list=PLabc#top', 'PLabc'],
+    'embedded series'       => ['https://youtube.com/embed/videoseries?list=PLfirst', 'PLfirst'],
+    'custom channel'        => ['https://youtube.com/c/Example?list=PLabc', 'PLabc'],
+    'channel by ID'         => ['https://youtube.com/channel/UCexample?list=PLabc', 'PLabc'],
+    'channel by handle'     => ['youtube.com/@Example/videos?list=PLabc', 'PLabc'],
+    'root channel'          => ['https://youtube.com/Example?list=PLabc', 'PLabc'],
+    'legacy user'           => ['https://www.youtube.com/user/Example/?list=PLabc#top', 'PLabc'],
 ]);
 
 dataset('yt-negatives', [
@@ -91,6 +102,18 @@ dataset('yt-negatives', [
     ['https://youtu.be/VIDEO123?t=10#?list=PL123',           Cat::PLAYLIST],
     ['https://youtube.com/live/VIDEO123?list=&list=PL123',   Cat::PLAYLIST],
     ['https://youtu.be/VIDEO123?list=PL%20123',              Cat::PLAYLIST],
+    ['https://youtube.com/watch?v=abc//',                    Cat::VIDEO],
+    ['https://youtube.com/watch?v=abc/extra',                Cat::VIDEO],
+    ['https://youtube.com/playlist?list=PLabc//',            Cat::PLAYLIST],
+    ['https://youtube.com/playlist?list=PLabc/extra',        Cat::PLAYLIST],
+    ['https://youtube.com/embed?listType=user_uploads&list=Example', Cat::PLAYLIST],
+    ['https://youtube.com/embed/videoseries?list=Example&listType=search', Cat::PLAYLIST],
+    ['https://www.youtube-nocookie.com/embed/VIDEO123?listType=user_uploads&list=Example', Cat::PLAYLIST],
+    ['https://youtube.com/embed?listType=playlist#?list=PLabc', Cat::PLAYLIST],
+    ['https://youtube.com.example.org/embed?list=PLabc',     Cat::PLAYLIST],
+    ['https://youtube.com/channel/?list=PLabc',              Cat::PLAYLIST],
+    ['https://youtube.com/c/Example/extra?list=PLabc',       Cat::PLAYLIST],
+    ['https://example.org/c/Example?list=PLabc',             Cat::PLAYLIST],
 ]);
 
 

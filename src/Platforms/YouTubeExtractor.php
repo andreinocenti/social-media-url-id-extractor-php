@@ -8,6 +8,7 @@ use AndreInocenti\SocialMediaUrlValidator\Enums\PlatformsCategoriesEnum;
 class YouTubeExtractor extends AbstractExtractor implements PlatformExtractorInterface
 {
     private const SHORTS_PATTERN = '~^(?:https?://)?(?:www\.|m\.)?youtube(?:-nocookie)?\.com/shorts/([A-Za-z0-9_-]+)/?(?:[?#].*)?$~i';
+    private const EMBED_PATH = '^(?:https?://)?(?:www\.|m\.)?youtube(?:-nocookie)?\.com/embed';
 
     protected function publicationIdentity(PlatformsCategoriesEnum $category, string $id, array $matches): array
     {
@@ -32,20 +33,33 @@ class YouTubeExtractor extends AbstractExtractor implements PlatformExtractorInt
 
         $route = $parameter === 'list' ? '(?:playlist|watch)' : 'watch';
         $matchesRoute = preg_match("~^(?:https?://)?(?:www\.|m\.|music\.)?youtube\.com/{$route}/?\?~i", $url);
-        if (!$matchesRoute && ($parameter !== 'list' || !$this->matchesVideoPath($url))) {
+        if (!$matchesRoute && ($parameter !== 'list' || !$this->matchesPlaylistSource($url))) {
             return null;
         }
 
         $id = $this->queryParameter($url, $parameter);
-        return preg_match('~^[A-Za-z0-9_-]+\z~', $id ?? '') ? $id : null;
+        return preg_match('~^([A-Za-z0-9_-]+)/?\z~', $id ?? '', $matches) ? $matches[1] : null;
     }
 
-    // An explicit PLAYLIST request can also target a video URL carrying a list parameter.
-    private function matchesVideoPath(string $url): bool
+    private function matchesPlaylistSource(string $url): bool
     {
-        foreach ($this->getPatterns(PlatformsCategoriesEnum::VIDEO) as $pattern) {
-            if (preg_match($pattern, $url)) {
+        if (preg_match('~' . self::EMBED_PATH . '(?:/|\?)~i', $url)) {
+            // For user_uploads and search, list identifies a user or a query.
+            $listType = $this->queryParameter($url, 'listType');
+            if ($listType !== null && strcasecmp($listType, 'playlist') !== 0) {
+                return false;
+            }
+            if (preg_match('~' . self::EMBED_PATH . '/?\?~i', $url)) {
                 return true;
+            }
+        }
+
+        // A playlist can accompany a video or channel URL. CHANNEL also covers /c/ URLs.
+        foreach ([PlatformsCategoriesEnum::VIDEO, PlatformsCategoriesEnum::CHANNEL, PlatformsCategoriesEnum::USER] as $type) {
+            foreach ($this->getPatterns($type) as $pattern) {
+                if (preg_match($pattern, $url)) {
+                    return true;
+                }
             }
         }
 
@@ -64,7 +78,7 @@ class YouTubeExtractor extends AbstractExtractor implements PlatformExtractorInt
                     // youtu.be curto
                     "~^(?:https?://)?youtu\.be/([A-Za-z0-9_-]+)(?:/)?(?:[&?#].*)?$~i",
                     // embed (inclui nocookie)
-                    "~^(?:https?://)?(?:www\.|m\.)?youtube(?:-nocookie)?\.com/embed/(?<embed>[A-Za-z0-9_-]+)(?:/)?(?:[&?#].*)?$~i",
+                    '~' . self::EMBED_PATH . '/(?<embed>[A-Za-z0-9_-]+)/?(?:[&?#].*)?$~i',
                     self::SHORTS_PATTERN,
                 ];
 
