@@ -28,21 +28,22 @@ class YouTubeExtractor extends AbstractExtractor implements PlatformExtractorInt
                 ];
 
             case PlatformsCategoriesEnum::CHANNEL:
+                $tab = '(?:/(?:featured|videos|shorts|streams|about|community|playlists))?';
+                $suffix = '/?(?:[&?#].*)?$';
                 return [
                     // /channel/UC...
-                    "~^(?:https?://)?(?:www\.|m\.)?youtube\.com/channel/([A-Za-z0-9_-]+)(?:/)?(?:[&?].*)?$~i",
+                    "~^(?:https?://)?(?:www\.|m\.)?youtube\.com/channel/([A-Za-z0-9_-]+){$suffix}~i",
 
                     // /@handle (+ tabs comuns); CAPTURA COM O '@'
-                    "~^(?:https?://)?(?:www\.|m\.)?youtube\.com/(@[A-Za-z0-9._-]+)(?:/(?:featured|videos|streams|about|community|playlists))?/?(?:[&?].*)?$~i",
+                    "~^(?:https?://)?(?:www\.|m\.)?youtube\.com/(@[A-Za-z0-9._-]+){$tab}{$suffix}~i",
 
                     // /c/CustomName — trate como CHANNEL (além de CUSTOM, se quiser manter)
-                    "~^(?:https?://)?(?:www\.|m\.)?youtube\.com/c/([A-Za-z0-9_-]+)(?:/)?(?:[&?].*)?$~i",
+                    "~^(?:https?://)?(?:www\.|m\.)?youtube\.com/c/([A-Za-z0-9_-]+){$suffix}~i",
 
                     // custom root: /nome (+ tabs), evita rotas reservadas e @
                     "~^(?:https?://)?(?:www\.|m\.)?youtube\.com/"
                         . "(?!(?:watch|playlist|shorts|live|channel|user|c|feed|results|account|about|premium|upload|signin|redirect|embed|t|@)(?:/|\\?|#|$))"
-                        . "([A-Za-z0-9_-]+)"
-                        . "(?:/(?:featured|videos|streams|about|community|playlists))?/?(?:[&?].*)?$~i",
+                        . "([A-Za-z0-9_-]+){$tab}{$suffix}~i",
                 ];
 
             case PlatformsCategoriesEnum::USER:

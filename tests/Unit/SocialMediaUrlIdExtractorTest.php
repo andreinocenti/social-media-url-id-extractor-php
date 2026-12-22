@@ -53,6 +53,10 @@ it('extracts publications and redirects with the installed validator', function 
 })->with([
     ['https://www.youtube.com/shorts/Abc123Xyz12', PlatformsEnum::YOUTUBE, 'shorts', 'Abc123Xyz12'],
     ['https://m.youtube.com/shorts/A-b_C/?feature=share#t=5', PlatformsEnum::YOUTUBE, 'shorts', 'A-b_C'],
+    ['https://youtube.com/@Example/shorts', PlatformsEnum::YOUTUBE, 'channel', '@Example'],
+    ['https://www.youtube.com/@Example/shorts/?ref=1#top', PlatformsEnum::YOUTUBE, 'channel', '@Example'],
+    ['https://youtube.com/Example/shorts/', PlatformsEnum::YOUTUBE, 'channel', 'Example'],
+    ['https://youtube.com/Example/shorts#top', PlatformsEnum::YOUTUBE, 'channel', 'Example'],
     ['https://youtu.be/Abc123Xyz12?t=10#start', PlatformsEnum::YOUTUBE, 'video', 'Abc123Xyz12'],
     ['https://youtube.com/watch?list=PLabc&v=Abc123Xyz12&t=2', PlatformsEnum::YOUTUBE, 'video', 'Abc123Xyz12'],
     ['https://x.com/example/statuses/12345', PlatformsEnum::X, 'post', '12345'],
