@@ -59,6 +59,8 @@ dataset('fb-videos', [
     // watch/?v=
     'watch v'            => ['https://www.facebook.com/watch/?v=123456789012345',          '123456789012345'],
     'watch v noslash'    => ['https://www.facebook.com/watch?v=123456789012345',           '123456789012345'],
+    'watch slash in ID'  => ['https://facebook.com/watch?v=12345/',                         '12345'],
+    'watch slash and qs' => ['https://m.facebook.com/watch/?v=00AbC123/&ref=share',       '00AbC123'],
     // fb.watch
     'fb.watch'           => ['https://fb.watch/abcDEF123',                                 'abcDEF123'],
     'fb.watch slash'     => ['https://fb.watch/abcDEF123/',                                'abcDEF123'],
@@ -73,6 +75,9 @@ dataset('fb-negatives', [
     ['https://www.facebook.com/PageName/about',      Cat::POST],   // não é post
     ['https://www.facebook.com/PageName/about',      Cat::VIDEO],  // não é vídeo
     ['https://www.facebook.com/watch/',              Cat::VIDEO],  // sem v=ID
+    ['https://facebook.com/watch?v=/',              Cat::VIDEO],
+    ['https://facebook.com/watch?v=12345//',        Cat::VIDEO],
+    ['https://facebook.com/watch?v=12345/extra',    Cat::VIDEO],
     ['https://fb.watch/',                            Cat::VIDEO],  // sem code
 ]);
 

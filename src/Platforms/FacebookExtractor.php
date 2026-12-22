@@ -49,7 +49,7 @@ class FacebookExtractor extends AbstractExtractor implements PlatformExtractorIn
             return $this->legacyNumericId($id);
         }
 
-        return preg_match('~^[A-Za-z0-9]+\z~', $id ?? '') ? $id : null;
+        return preg_match('~^([A-Za-z0-9]+)/?\z~', $id ?? '', $matches) ? $matches[1] : null;
     }
 
     // Older Facebook URLs can contain a trailing slash in the query value.
