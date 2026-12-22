@@ -7,6 +7,11 @@ use AndreInocenti\SocialMediaUrlValidator\Enums\PlatformsCategoriesEnum;
 
 class FacebookExtractor extends AbstractExtractor implements PlatformExtractorInterface
 {
+    protected const SHORT_LINK_PATTERNS = [
+        '~^(?:https?://)?fb\.watch/(?<token>[A-Za-z0-9_-]+)/?(?:[?#].*)?$~i',
+        '~^(?:https?://)?(?:[\w-]+\.)?facebook\.com/share/(?:[prv]/|(?![prv](?:[/?#]|$)))(?<token>[A-Za-z0-9_-]+)/?(?:[?#].*)?$~i',
+    ];
+
     protected function getPatterns(PlatformsCategoriesEnum $resourceType): array
     {
         // Sufixo: barra final opcional + query/fragment opcionais (inclui &, #)
@@ -52,7 +57,7 @@ class FacebookExtractor extends AbstractExtractor implements PlatformExtractorIn
 
                     // Vanity raiz (com subpáginas simples tipo /about, /posts, /photos, /videos…)
                     "~^(?:https?://)?{$host}/"
-                        . "(?!(?:posts|videos|watch|reel|groups|story\\.php|events|help|gaming|marketplace|messages|notifications|settings|home|plugins|privacy|policies|legal|people|pages|places|permalink|profile\\.php)"
+                        . "(?!(?:posts|videos|watch|reel|share|groups|story\\.php|photo\\.php|events|help|gaming|marketplace|messages|notifications|settings|home|plugins|privacy|policies|legal|people|pages|places|permalink|profile\\.php)"
                         . "(?:/|$|[?#&]))"
                         . "({$slug})"
                         . "(?:/(?:about|posts|photos|videos|events|services|community|reviews|notes)(?:/)?(?:[?#&].*)?)?{$suffix}~iu",
@@ -60,8 +65,9 @@ class FacebookExtractor extends AbstractExtractor implements PlatformExtractorIn
 
             case PlatformsCategoriesEnum::POST:
                 return [
+                    "~^(?:https?://)?{$host}/photo\.php/?\?(?:[^&#]*&)*?fbid=(\d+)(?:[&#].*)?$~i",
                     // /{page}/posts/{id|pfbid...}
-                    "~^(?:https?://)?{$host}/[^/]+/posts/([A-Za-z0-9_-]+){$suffix}~i",
+                    "~^(?:https?://)?(?:{$host}|(?:www\.)?fb\.com)/[^/?#\s]+/posts/([A-Za-z0-9_-]+){$suffix}~i",
                     // story.php?story_fbid=...&id=...
                     "~^(?:https?://)?{$host}/story\\.php\\?story_fbid=(\\d+)&id=\\d+{$suffix}~i",
                     // groups/{gid}/(posts|permalink)/{pid}
@@ -76,8 +82,7 @@ class FacebookExtractor extends AbstractExtractor implements PlatformExtractorIn
                     "~^(?:https?://)?{$host}/[^/]+/videos/(\\d+){$suffix}~i",
                     // watch?v={id} (com ou sem / antes do ?)
                     "~^(?:https?://)?{$host}/watch/?\\?v=([A-Za-z0-9]+){$suffix}~i",
-                    // fb.watch/{code}
-                    "~^(?:https?://)?fb\\.watch/([A-Za-z0-9_]+){$suffix}~i",
+                    ...self::SHORT_LINK_PATTERNS,
                     // reel/{id}
                     "~^(?:https?://)?{$host}/reel/([A-Za-z0-9]+){$suffix}~i",
                 ];

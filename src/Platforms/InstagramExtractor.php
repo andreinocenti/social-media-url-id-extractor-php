@@ -7,6 +7,10 @@ use AndreInocenti\SocialMediaUrlValidator\Enums\PlatformsCategoriesEnum;
 
 class InstagramExtractor extends AbstractExtractor implements PlatformExtractorInterface
 {
+    protected const SHORT_LINK_PATTERNS = [
+        '~^(?:https?://)?(?:www\.)?instagram\.com/share/(?:reel/|(?!reel(?:[/?#]|$)))(?<token>[A-Za-z0-9_-]+)/?(?:[?#].*)?$~i',
+    ];
+
     protected function getPatterns(PlatformsCategoriesEnum $resourceType): array
     {
         // barra final opcional + query/fragment opcionais
@@ -17,19 +21,17 @@ class InstagramExtractor extends AbstractExtractor implements PlatformExtractorI
             case PlatformsCategoriesEnum::PROFILE:
                 return [
                     // username (perfil) – com ou sem www, com . e _
-                    "/^(?:https?:\/\/)?(?:www\.)?instagram\.com\/([A-Za-z0-9._]+)" . $suffix . "/i",
+                    '~^(?:https?://)?(?:www\.)?instagram\.com/(?!(?:share|reels?)(?:[/?#]|$))([A-Za-z0-9._]+)/?(?:[?#].*)?$~i',
                 ];
 
             case PlatformsCategoriesEnum::POST:
                 return [
-                    // /p/{id}
-                    "/^(?:https?:\/\/)?(?:www\.)?instagram\.com\/p\/([A-Za-z0-9_-]+)" . $suffix . "/i",
+                    '~^(?:https?://)?(?:www\.)?instagram\.com/(?:[A-Za-z0-9._]+/)?p/([A-Za-z0-9_-]+)(?:/embed)?/?(?:[?#].*)?$~i',
                 ];
 
             case PlatformsCategoriesEnum::REEL:
                 return [
-                    // /reel/{id}
-                    "/^(?:https?:\/\/)?(?:www\.)?instagram\.com\/reel\/([A-Za-z0-9_-]+)" . $suffix . "/i",
+                    '~^(?:https?://)?(?:www\.)?instagram\.com/reels?/([A-Za-z0-9_-]+)/?(?:[?#].*)?$~i',
                 ];
 
             case PlatformsCategoriesEnum::IGTV:

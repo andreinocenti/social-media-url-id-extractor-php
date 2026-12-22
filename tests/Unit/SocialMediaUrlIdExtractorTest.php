@@ -19,7 +19,6 @@ it('valid cases return correct DTO', function () {
         ['https://www.youtube.com/watch?v=VIDEO123', 'VIDEO123', PlatformsEnum::YOUTUBE, PlatformsCategoriesEnum::VIDEO],
         ['https://youtu.be/VIDEO123', 'VIDEO123', PlatformsEnum::YOUTUBE, PlatformsCategoriesEnum::VIDEO],
         ['https://tiktok.com/@user/video/1234567890', '1234567890', PlatformsEnum::TIKTOK, PlatformsCategoriesEnum::VIDEO],
-        ['https://vm.tiktok.com/AbCdEf/', 'AbCdEf', PlatformsEnum::TIKTOK, PlatformsCategoriesEnum::VIDEO],
         ['https://www.youtube.com/@MyClappy', '@MyClappy', PlatformsEnum::YOUTUBE, PlatformsCategoriesEnum::CHANNEL],
         ['https://www.youtube.com/@canaldigplay/', '@canaldigplay', PlatformsEnum::YOUTUBE, PlatformsCategoriesEnum::CHANNEL],
     ];
@@ -40,3 +39,41 @@ it('throws on unsupported provider', function () {
 it('throws on invalid URL format', function () {
     $this->service->extract('not a url');
 })->throws(Exception::class);
+
+it('extracts publications and redirects with the installed validator', function (
+    string $url, PlatformsEnum $provider, string $type, string $id, ?string $urn = null
+) {
+    $dto = $this->service->extract($url);
+
+    expect($dto->url)->toBe($url)
+        ->and($dto->provider)->toBe($provider->value)
+        ->and($dto->resourceType)->toBe($type)
+        ->and($dto->id)->toBe($id)
+        ->and($dto->urn)->toBe($urn);
+})->with([
+    ['https://www.youtube.com/shorts/Abc123Xyz12', PlatformsEnum::YOUTUBE, 'shorts', 'Abc123Xyz12'],
+    ['https://m.youtube.com/shorts/A-b_C/?feature=share#t=5', PlatformsEnum::YOUTUBE, 'shorts', 'A-b_C'],
+    ['https://youtu.be/Abc123Xyz12?t=10#start', PlatformsEnum::YOUTUBE, 'video', 'Abc123Xyz12'],
+    ['https://youtube.com/watch?list=PLabc&v=Abc123Xyz12&t=2', PlatformsEnum::YOUTUBE, 'video', 'Abc123Xyz12'],
+    ['https://x.com/example/statuses/12345', PlatformsEnum::X, 'post', '12345'],
+    ['https://mobile.twitter.com/example/statuses/000123456789012345678901/photo/1/?s=1#x', PlatformsEnum::X, 'post', '000123456789012345678901'],
+    ['https://x.com/example/status/12345/video/1', PlatformsEnum::X, 'post', '12345'],
+    ['https://br.linkedin.com/posts/example_update-activity-1234567890123456789-AbCD', PlatformsEnum::LINKEDIN, 'post', '1234567890123456789', 'urn:li:activity:1234567890123456789'],
+    ['https://www.linkedin.com/feed/update/urn:li:activity:1234567890123456789/?trk=1', PlatformsEnum::LINKEDIN, 'post', '1234567890123456789', 'urn:li:activity:1234567890123456789'],
+    ['https://linkedin.com/posts/example_postIdXYZ?trk=activity-1234', PlatformsEnum::LINKEDIN, 'post', 'postIdXYZ'],
+    ['https://www.facebook.com/groups/1234/permalink/56789/?ref=abc', PlatformsEnum::FACEBOOK, 'post', '56789'],
+    ['https://instagram.com/stories/example/12345/', PlatformsEnum::INSTAGRAM, 'story', '12345'],
+    ['https://lnkd.in/dExample?trk=test', PlatformsEnum::LINKEDIN, 'short_link', 'dExample'],
+    ['https://fb.watch/AbC123/', PlatformsEnum::FACEBOOK, 'short_link', 'AbC123'],
+    ['https://vm.tiktok.com/AbCdEf/', PlatformsEnum::TIKTOK, 'short_link', 'AbCdEf'],
+    ['https://vt.tiktok.com/AbCdEf?x=1', PlatformsEnum::TIKTOK, 'short_link', 'AbCdEf'],
+    ['https://www.tiktok.com/t/AbCdEf/#test', PlatformsEnum::TIKTOK, 'short_link', 'AbCdEf'],
+]);
+
+it('rejects incomplete routes even when classified as a profile or channel', function (string $url) {
+    expect(fn () => $this->service->extract($url))->toThrow(Exception::class);
+})->with([
+    'https://lnkd.in/p/', 'https://instagram.com/share/', 'https://instagram.com/reels/',
+    'https://facebook.com/share/', 'https://facebook.com/photo.php?fbid=', 'https://youtube.com/live/',
+    'https://youtube.com/shorts/', 'https://x.com/example/statuses/', 'https://x.com.example.org/a/statuses/12',
+]);
