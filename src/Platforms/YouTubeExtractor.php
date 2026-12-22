@@ -7,19 +7,24 @@ use AndreInocenti\SocialMediaUrlValidator\Enums\PlatformsCategoriesEnum;
 
 class YouTubeExtractor extends AbstractExtractor implements PlatformExtractorInterface
 {
+    private const SHORTS_PATTERN = '~^(?:https?://)?(?:www\.|m\.)?youtube(?:-nocookie)?\.com/shorts/([A-Za-z0-9_-]+)/?(?:[?#].*)?$~i';
+
     protected function getPatterns(PlatformsCategoriesEnum $resourceType): array
     {
         switch ($resourceType) {
+            case PlatformsCategoriesEnum::SHORTS:
+                return [self::SHORTS_PATTERN];
+
             case PlatformsCategoriesEnum::VIDEO:
                 return [
-                    // watch (aceita www., m., music.) + "/" opcional antes do ?v= + query extra
-                    "~^(?:https?://)?(?:www\.|m\.|music\.)?youtube\.com/watch/?\?v=([A-Za-z0-9_-]+)(?:[&?].*)?$~i",
+                    // The v parameter can appear anywhere in the query.
+                    '~^(?:https?://)?(?:www\.|m\.|music\.)?youtube\.com/watch/?\?(?:[^&#]*&)*?v=([A-Za-z0-9_-]+)(?:[&#].*)?$~i',
+                    '~^(?:https?://)?(?:www\.|m\.)?youtube\.com/live/([A-Za-z0-9_-]+)/?(?:[?#].*)?$~i',
                     // youtu.be curto
-                    "~^(?:https?://)?youtu\.be/([A-Za-z0-9_-]+)(?:/)?(?:[&?].*)?$~i",
+                    "~^(?:https?://)?youtu\.be/([A-Za-z0-9_-]+)(?:/)?(?:[&?#].*)?$~i",
                     // embed (inclui nocookie)
-                    "~^(?:https?://)?(?:www\.|m\.)?youtube(?:-nocookie)?\.com/embed/([A-Za-z0-9_-]+)(?:/)?(?:[&?].*)?$~i",
-                    // shorts
-                    "~^(?:https?://)?(?:www\.|m\.)?youtube(?:-nocookie)?\.com/shorts/([A-Za-z0-9_-]+)(?:/)?(?:[&?].*)?$~i",
+                    "~^(?:https?://)?(?:www\.|m\.)?youtube(?:-nocookie)?\.com/embed/([A-Za-z0-9_-]+)(?:/)?(?:[&?#].*)?$~i",
+                    self::SHORTS_PATTERN,
                 ];
 
             case PlatformsCategoriesEnum::CHANNEL:
@@ -35,7 +40,7 @@ class YouTubeExtractor extends AbstractExtractor implements PlatformExtractorInt
 
                     // custom root: /nome (+ tabs), evita rotas reservadas e @
                     "~^(?:https?://)?(?:www\.|m\.)?youtube\.com/"
-                        . "(?!(?:watch|playlist|shorts|channel|user|c|feed|results|account|about|premium|upload|signin|redirect|embed|t|@)(?:/|\\?|#|$))"
+                        . "(?!(?:watch|playlist|shorts|live|channel|user|c|feed|results|account|about|premium|upload|signin|redirect|embed|t|@)(?:/|\\?|#|$))"
                         . "([A-Za-z0-9_-]+)"
                         . "(?:/(?:featured|videos|streams|about|community|playlists))?/?(?:[&?].*)?$~i",
                 ];

@@ -7,6 +7,10 @@ use AndreInocenti\SocialMediaUrlValidator\Enums\PlatformsCategoriesEnum;
 
 class XExtractor extends AbstractExtractor implements PlatformExtractorInterface
 {
+    protected const SHORT_LINK_PATTERNS = [
+        '~^(?:https?://)?t\.co/(?<token>[A-Za-z0-9_-]+)/?(?:[?#].*)?$~i',
+    ];
+
     protected function getPatterns(PlatformsCategoriesEnum $resourceType): array
     {
         $suffix = '(?:/)?(?:[?#].*)?$';
@@ -15,7 +19,7 @@ class XExtractor extends AbstractExtractor implements PlatformExtractorInterface
         switch ($resourceType) {
             case PlatformsCategoriesEnum::POST:
                 return [
-                    "~^(?:https?://)?{$dom}/[^/]+/status/(\\d+)(?:/(?:photo|video)/\\d+)?{$suffix}~i",
+                    "~^(?:https?://)?{$dom}/[A-Za-z0-9_]{1,15}/status(?:es)?/(\\d+)(?:/(?:photo|video)/\\d+)?{$suffix}~i",
                     "~^(?:https?://)?{$dom}/i/web/status/(\\d+){$suffix}~i",
                 ];
 
