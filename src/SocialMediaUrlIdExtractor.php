@@ -9,50 +9,49 @@ use AndreInocenti\SocialMediaUrlIdExtractor\Platforms\LinkedInExtractor;
 use AndreInocenti\SocialMediaUrlIdExtractor\Platforms\TikTokExtractor;
 use AndreInocenti\SocialMediaUrlIdExtractor\Platforms\XExtractor;
 use AndreInocenti\SocialMediaUrlIdExtractor\Platforms\YouTubeExtractor;
-use AndreInocenti\SocialMediaUrlValidator\Enums\PlatformsCategoriesEnum;
 use AndreInocenti\SocialMediaUrlValidator\Enums\PlatformsEnum;
 use AndreInocenti\SocialMediaUrlValidator\UrlValidator;
 
 class SocialMediaUrlIdExtractor
 {
-    /**
-     * Extracts the ID from a social media URL.
-     *
-     * @param string $url The social media URL.
-     * @return SocialMediaUrlIdExtractorDto|null The extracted ID or null if not found.
-     */
+    public function __construct(private readonly UrlValidator $validator = new UrlValidator())
+    {
+    }
+
+    /** @throws \Exception When the URL is unsupported or has no extractable ID. */
     public function extract(string $url): ?SocialMediaUrlIdExtractorDto
     {
-        $validator = new UrlValidator();
-        $provider = $validator->detectSocialMedia($url);
-        $provider = PlatformsEnum::tryFrom($provider ?: '');
+        $provider = PlatformsEnum::tryFrom($this->validator->detectSocialMedia($url) ?? '');
+        $extractor = match ($provider) {
+            PlatformsEnum::INSTAGRAM => new InstagramExtractor(),
+            PlatformsEnum::FACEBOOK => new FacebookExtractor(),
+            PlatformsEnum::YOUTUBE => new YouTubeExtractor(),
+            PlatformsEnum::X => new XExtractor(),
+            PlatformsEnum::TIKTOK => new TikTokExtractor(),
+            PlatformsEnum::LINKEDIN => new LinkedInExtractor(),
+            default => throw new \Exception("Provider (Social Media) is not supported ", 1),
+        };
 
-        $resourceType = $validator->detectSocialMediaCategory($url);
-        $resourceType = PlatformsCategoriesEnum::tryFrom($resourceType ?: '');
-
-        if (!$provider) {
-            throw new \Exception("Provider (Social Media) is not supported ", 1);
-        }
+        // A share can have a known content category but only expose a redirect token.
+        $linkType = method_exists($this->validator, 'detectLinkType')
+            ? $this->validator->detectLinkType($url)
+            : null;
+        $resourceType = match ($linkType) {
+            'share', 'short' => 'short_link',
+            default => $this->validator->detectSocialMediaCategory($url),
+        };
         if (!$resourceType) {
             throw new \Exception("Social Media resource type is not supported ", 1);
         }
 
-
-        $id = match($provider) {
-            PlatformsEnum::INSTAGRAM => (new InstagramExtractor())->extractId($url, $resourceType),
-            PlatformsEnum::FACEBOOK => (new FacebookExtractor())->extractId($url, $resourceType),
-            PlatformsEnum::YOUTUBE => (new YouTubeExtractor())->extractId($url, $resourceType),
-            PlatformsEnum::X => (new XExtractor())->extractId($url, $resourceType),
-            PlatformsEnum::TIKTOK => (new TikTokExtractor())->extractId($url, $resourceType),
-            PlatformsEnum::LINKEDIN => (new LinkedInExtractor())->extractId($url, $resourceType),
-            default => throw new \Exception("Provider (Social Media) is not supported ", 1),
-        };
+        $identity = $extractor->extractIdentity($url, $resourceType);
 
         return new SocialMediaUrlIdExtractorDto(
             url: $url,
-            id: $id,
+            id: $identity['id'],
             provider: $provider->value,
-            resourceType: $resourceType->value
+            resourceType: $identity['resourceType'],
+            urn: $identity['urn'],
         );
     }
 }

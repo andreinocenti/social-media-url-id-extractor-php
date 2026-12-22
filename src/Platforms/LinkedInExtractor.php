@@ -7,6 +7,22 @@ use AndreInocenti\SocialMediaUrlValidator\Enums\PlatformsCategoriesEnum;
 
 class LinkedInExtractor extends AbstractExtractor implements PlatformExtractorInterface
 {
+    protected const SHORT_LINK_PATTERNS = [
+        '~^(?i:(?:https?://)?lnkd\.in)/(?:p/|(?!p(?:[/?#]|$)))(?<token>[A-Za-z0-9_-]+)/?(?:[?#].*)?$~',
+    ];
+
+    protected function getUrn(array $matches): ?string
+    {
+        if (!isset($matches['namespace'])) {
+            return null;
+        }
+
+        $namespace = strtolower($matches['namespace']);
+        $namespace = $namespace === 'ugcpost' ? 'ugcPost' : $namespace;
+
+        return "urn:li:{$namespace}:{$matches['id']}";
+    }
+
     protected function getPatterns(PlatformsCategoriesEnum $resourceType): array
     {
         // barra final opcional + query/fragment opcionais
@@ -27,8 +43,7 @@ class LinkedInExtractor extends AbstractExtractor implements PlatformExtractorIn
                     "~^(?:https?://)?(?:[\\w-]+\\.)?linkedin\\.com/in/{$seg}{$localeOpt}{$suffix}~iu",
                     // /pub/{slug} (legado)
                     "~^(?:https?://)?(?:[\\w-]+\\.)?linkedin\\.com/pub/{$seg}{$localeOpt}{$suffix}~iu",
-                    // lnkd.in short
-                    "~^(?:https?://)?lnkd\\.in/([A-Za-z0-9]+){$suffix}~i",
+                    ...self::SHORT_LINK_PATTERNS,
                 ];
 
             case PlatformsCategoriesEnum::COMPANY:
@@ -48,12 +63,15 @@ class LinkedInExtractor extends AbstractExtractor implements PlatformExtractorIn
 
             case PlatformsCategoriesEnum::POST:
             case PlatformsCategoriesEnum::ACTIVITY:
-                return [
-                    // /posts/{username}_{slug} → captura apenas {slug}
-                    "~^(?:https?://)?(?:[\\w-]+\\.)?linkedin\\.com/posts/[^/?#]+_([^/?#]+){$suffix}~i",
+                $host = '^(?:https?://)?(?:[\w-]+\.)?linkedin\.com';
+                $namespace = '(?<namespace>activity|share|ugcPost)';
+                $id = '(?<id>[0-9]+)';
 
-                    // feed/update/urn:li:activity:{id}
-                    "~^(?:https?://)?(?:[\\w-]+\\.)?linkedin\\.com/feed/update/urn:li:activity:(\\d+){$suffix}~i",
+                return [
+                    "~{$host}/(?:embed/)?feed/update/urn:li:{$namespace}:{$id}{$suffix}~i",
+                    "~{$host}/posts/[^/?#\s]+_(?:[^/?#\s]+-)?{$namespace}-{$id}(?:-[a-z0-9_-]+)?{$suffix}~i",
+                    // Legacy posts without a structured ID retain the slug.
+                    "~{$host}/posts/[^/?#\s]+?_([^/?#\s]+){$suffix}~i",
                 ];
 
             default:

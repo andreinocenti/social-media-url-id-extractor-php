@@ -8,6 +8,7 @@ class SocialMediaUrlIdExtractorDto
         public readonly ?string $id = null,
         public readonly ?string $provider = null,
         public readonly ?string $resourceType = null,
+        public readonly ?string $urn = null,
     )
     {
     }

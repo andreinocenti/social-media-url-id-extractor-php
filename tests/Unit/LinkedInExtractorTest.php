@@ -52,11 +52,11 @@ dataset('li-activity', [
     'activity query'   => ['https://www.linkedin.com/feed/update/urn:li:activity:1234567890123456789/?test=123', '1234567890123456789'],
 ]);
 
-// posts ( /posts/{username}_{slug} ) → extrair **apenas** o trecho após o 1º "_"
+// Structured posts expose the numeric ID. Legacy posts keep the slug.
 dataset('li-posts', [
     'short slug'       => ['https://linkedin.com/posts/example-user-123_postIdXYZ', 'postIdXYZ'],
-    'long pt-encoded'  => ['https://www.linkedin.com/posts/jnjinnovativemedicinebrasil_avan%C3%A7os-no-tratamento-do-mieloma-multiplo-activity-7349525945143197697-5YSU/?utm_source=social_share_send&utm_medium=member_desktop_web&rcm=ACoAAARdaMQBlO6dVjr8kIujY9JewzbT6sLqEdE', 'avan%C3%A7os-no-tratamento-do-mieloma-multiplo-activity-7349525945143197697-5YSU'],
-    'long pt-encoded 2' => ['https://www.linkedin.com/posts/jnjinnovativemedicinebrasil_avan%C3%A7os-no-tratamento-do-mieloma-m%C3%BAltiplo-activity-7349525945143197697-5YSU/?utm_source=social_share_send&utm_medium=member_desktop_web&rcm=ACoAAARdaMQBlO6dVjr8kIujY9JewzbT6sLqEdE', 'avan%C3%A7os-no-tratamento-do-mieloma-m%C3%BAltiplo-activity-7349525945143197697-5YSU'],
+    'long pt-encoded'  => ['https://www.linkedin.com/posts/jnjinnovativemedicinebrasil_avan%C3%A7os-no-tratamento-do-mieloma-multiplo-activity-7349525945143197697-5YSU/?utm_source=social_share_send&utm_medium=member_desktop_web&rcm=ACoAAARdaMQBlO6dVjr8kIujY9JewzbT6sLqEdE', '7349525945143197697'],
+    'long pt-encoded 2' => ['https://www.linkedin.com/posts/jnjinnovativemedicinebrasil_avan%C3%A7os-no-tratamento-do-mieloma-m%C3%BAltiplo-activity-7349525945143197697-5YSU/?utm_source=social_share_send&utm_medium=member_desktop_web&rcm=ACoAAARdaMQBlO6dVjr8kIujY9JewzbT6sLqEdE', '7349525945143197697'],
     'with trailing'    => ['https://linkedin.com/posts/example-user-123_postIdXYZ/', 'postIdXYZ'],
     'with query'       => ['https://linkedin.com/posts/example-user-123_postIdXYZ?trk=share', 'postIdXYZ'],
 ]);
