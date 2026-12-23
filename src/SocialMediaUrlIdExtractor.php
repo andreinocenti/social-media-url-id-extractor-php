@@ -59,6 +59,13 @@ class SocialMediaUrlIdExtractor
         $linkType = method_exists($validator, 'detectLinkType')
             ? $validator->detectLinkType($url)
             : null;
+
+        if ($extractor instanceof ExtendedTikTokExtractor
+            && $validator::class !== ExtendedUrlValidator::class
+            && self::usesLegacyTikTokCategory($url, $category, $linkType)) {
+            $extractor = new TikTokExtractor();
+        }
+
         $identity = $extractor->extractIdentity($url, $category, $linkType);
 
         return new SocialMediaUrlIdExtractorDto(
@@ -70,5 +77,28 @@ class SocialMediaUrlIdExtractor
             canonicalId: $identity['canonicalId'],
             linkType: $identity['linkType'],
         );
+    }
+
+    private static function usesLegacyTikTokCategory(string $url, ?string $category, ?string $linkType): bool
+    {
+        // Only routes recognized by the original validator can use the 1.1 category rules.
+        $native = new UrlValidator();
+        $nativeCategory = $native->tiktokCategory($url);
+        if ($nativeCategory === null || $nativeCategory === $category) {
+            return false;
+        }
+
+        $nativeType = $native->detectLinkType($url);
+        if ($linkType !== null && $linkType !== $nativeType) {
+            return false;
+        }
+
+        return match ($nativeType) {
+            'short' => $linkType === 'short' || $category === 'short_link',
+            // TikTokExtractor accepts "video" for a player ID and rejects photo posts.
+            'direct' => ($nativeCategory === 'profile' && $category === 'user')
+                || ($nativeCategory === 'post' && $category === 'video'),
+            default => false,
+        };
     }
 }
