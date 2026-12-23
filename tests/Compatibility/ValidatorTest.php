@@ -1,9 +1,11 @@
 <?php
 
 use AndreInocenti\SocialMediaUrlIdExtractor\Platforms\InstagramExtractor;
+use AndreInocenti\SocialMediaUrlIdExtractor\Platforms\KwaiExtractor;
 use AndreInocenti\SocialMediaUrlIdExtractor\Platforms\LinkedInExtractor;
 use AndreInocenti\SocialMediaUrlIdExtractor\SocialMediaUrlIdExtractor;
 use AndreInocenti\SocialMediaUrlValidator\Enums\PlatformsCategoriesEnum as Category;
+use AndreInocenti\SocialMediaUrlValidator\ExtendedUrlValidator;
 
 // Run this file independently with any 1.x validator, including versions without
 // PLAYLIST, ACTIVITY, STORY or GROUP.
@@ -30,4 +32,17 @@ it('rejects mismatched categories even when newer enum cases are unavailable', f
         ->toThrow(InvalidArgumentException::class);
     expect(fn () => (new LinkedInExtractor())->extractId('https://linkedin.com/in/example', Category::CHANNEL))
         ->toThrow(InvalidArgumentException::class);
+});
+
+it('keeps extended platforms out of the default catalog across validator versions', function () {
+    expect(fn () => (new SocialMediaUrlIdExtractor())->extract('kwai.com/@example'))
+        ->toThrow(Exception::class, 'Provider (Social Media) is not supported');
+
+    $kwai = new KwaiExtractor();
+    if (class_exists(ExtendedUrlValidator::class)) {
+        expect($kwai->extractId('kwai.com/@example', Category::PROFILE))->toBe('example');
+    } else {
+        expect(fn () => $kwai->extractId('kwai.com/@example', Category::PROFILE))
+            ->toThrow(LogicException::class, 'php-social-media-url-validator 1.2');
+    }
 });
