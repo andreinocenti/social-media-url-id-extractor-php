@@ -3,13 +3,21 @@
 namespace AndreInocenti\SocialMediaUrlIdExtractor;
 
 use AndreInocenti\SocialMediaUrlIdExtractor\Dto\SocialMediaUrlIdExtractorDto;
+use AndreInocenti\SocialMediaUrlIdExtractor\Platforms\BlueskyExtractor;
+use AndreInocenti\SocialMediaUrlIdExtractor\Platforms\ExtendedTikTokExtractor;
 use AndreInocenti\SocialMediaUrlIdExtractor\Platforms\FacebookExtractor;
 use AndreInocenti\SocialMediaUrlIdExtractor\Platforms\InstagramExtractor;
+use AndreInocenti\SocialMediaUrlIdExtractor\Platforms\KwaiExtractor;
 use AndreInocenti\SocialMediaUrlIdExtractor\Platforms\LinkedInExtractor;
+use AndreInocenti\SocialMediaUrlIdExtractor\Platforms\RedditExtractor;
+use AndreInocenti\SocialMediaUrlIdExtractor\Platforms\ThreadsExtractor;
 use AndreInocenti\SocialMediaUrlIdExtractor\Platforms\TikTokExtractor;
+use AndreInocenti\SocialMediaUrlIdExtractor\Platforms\TwitchExtractor;
 use AndreInocenti\SocialMediaUrlIdExtractor\Platforms\XExtractor;
 use AndreInocenti\SocialMediaUrlIdExtractor\Platforms\YouTubeExtractor;
+use AndreInocenti\SocialMediaUrlValidator\Enums\ExtendedPlatformsEnum;
 use AndreInocenti\SocialMediaUrlValidator\Enums\PlatformsEnum;
+use AndreInocenti\SocialMediaUrlValidator\ExtendedUrlValidator;
 use AndreInocenti\SocialMediaUrlValidator\UrlValidator;
 
 class SocialMediaUrlIdExtractor
@@ -23,8 +31,21 @@ class SocialMediaUrlIdExtractor
     {
         // A subclass written for 1.0 may have its own constructor without a parent call.
         $validator = $this->validator ?? new UrlValidator();
-        $provider = PlatformsEnum::tryFrom($validator->detectSocialMedia($url) ?? '');
-        $extractor = match ($provider) {
+        $name = $validator->detectSocialMedia($url) ?? '';
+        $extractor = null;
+        if ($validator instanceof ExtendedUrlValidator) {
+            $extractor = match (ExtendedPlatformsEnum::tryFrom($name)) {
+                ExtendedPlatformsEnum::KWAI => new KwaiExtractor(),
+                ExtendedPlatformsEnum::TWITCH => new TwitchExtractor(),
+                ExtendedPlatformsEnum::BLUESKY => new BlueskyExtractor(),
+                ExtendedPlatformsEnum::THREADS => new ThreadsExtractor(),
+                ExtendedPlatformsEnum::REDDIT => new RedditExtractor(),
+                ExtendedPlatformsEnum::TIKTOK => new ExtendedTikTokExtractor(),
+                default => null,
+            };
+        }
+
+        $extractor ??= match (PlatformsEnum::tryFrom($name)) {
             PlatformsEnum::INSTAGRAM => new InstagramExtractor(),
             PlatformsEnum::FACEBOOK => new FacebookExtractor(),
             PlatformsEnum::YOUTUBE => new YouTubeExtractor(),
@@ -43,7 +64,7 @@ class SocialMediaUrlIdExtractor
         return new SocialMediaUrlIdExtractorDto(
             url: $url,
             id: $identity['id'],
-            provider: $provider->value,
+            provider: $name,
             resourceType: $identity['resourceType'],
             urn: $identity['urn'],
             canonicalId: $identity['canonicalId'],

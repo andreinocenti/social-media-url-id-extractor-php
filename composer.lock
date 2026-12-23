@@ -8,16 +8,16 @@
     "packages": [
         {
             "name": "andreinocenti/php-social-media-url-validator",
-            "version": "v1.0.11",
+            "version": "v1.2.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/andreinocenti/php-social-media-url-validator.git",
-                "reference": "7c5fea52a21dc75ca6fa3476fb9fe718d229e456"
+                "reference": "59af074cecc0844d1b96a6ac60209303c26bd465"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/andreinocenti/php-social-media-url-validator/zipball/7c5fea52a21dc75ca6fa3476fb9fe718d229e456",
-                "reference": "7c5fea52a21dc75ca6fa3476fb9fe718d229e456",
+                "url": "https://api.github.com/repos/andreinocenti/php-social-media-url-validator/zipball/59af074cecc0844d1b96a6ac60209303c26bd465",
+                "reference": "59af074cecc0844d1b96a6ac60209303c26bd465",
                 "shasum": ""
             },
             "require-dev": {
@@ -42,9 +42,9 @@
             "description": "PHP library for validating generic URLs and specific social media URLs, with ID extraction.",
             "support": {
                 "issues": "https://github.com/andreinocenti/php-social-media-url-validator/issues",
-                "source": "https://github.com/andreinocenti/php-social-media-url-validator/tree/v1.0.11"
+                "source": "https://github.com/andreinocenti/php-social-media-url-validator/tree/v1.2.0"
             },
-            "time": "2025-08-13T19:28:53+00:00"
+            "time": "2026-12-23T02:21:22+00:00"
         }
     ],
     "packages-dev": [
