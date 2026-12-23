@@ -1,6 +1,8 @@
 # Social Media URL ID Extractor
 
-Extract IDs from Instagram, Facebook, X (Twitter), YouTube, TikTok and LinkedIn URLs in PHP 8.1 or later. Extraction runs offline and preserves the original URL, letter case and leading zeros. IDs are strings, including numbers larger than a PHP integer.
+Extract IDs from social media URLs in PHP 8.1 or later. The default extractor supports Instagram, Facebook, X (Twitter), YouTube, TikTok and LinkedIn. [Enable all 11 platforms](#enabling-all-11-platforms) to add Kwai, Twitch, Bluesky, Threads, Reddit and more TikTok formats.
+
+Extraction runs offline and preserves the original URL, letter case and leading zeros. IDs are strings, including numbers larger than a PHP integer.
 
 ## Installation
 
@@ -25,9 +27,39 @@ echo $result->linkType;     // direct
 
 Unsupported providers or categories throw `Exception`. A URL that does not match its assigned category throws `InvalidArgumentException`.
 
+## Enabling all 11 platforms
+
+Use release 1.2 or later of both packages. Applications that depend on the extended formats can declare both requirements explicitly.
+
+```bash
+composer require andreinocenti/social-media-url-id-extractor-php:^1.2 andreinocenti/php-social-media-url-validator:^1.2
+```
+
+```php
+use AndreInocenti\SocialMediaUrlIdExtractor\SocialMediaUrlIdExtractor;
+use AndreInocenti\SocialMediaUrlValidator\ExtendedUrlValidator;
+
+$extractor = new SocialMediaUrlIdExtractor(new ExtendedUrlValidator());
+$result = $extractor->extract('https://reddit.com/r/php/comments/abc/comment/def');
+
+echo $result->provider;     // Reddit
+echo $result->resourceType; // comment
+echo $result->id;           // def
+echo $result->canonicalId;  // t1_def
+echo $result->linkType;     // direct
+```
+
+The [URL format reference](docs/URL_FORMATS.md) lists accepted hosts, paths, resource types, ID rules and limitations. For example, `threads.com/t/AbC` and `redd.it/abc` contain direct post IDs. A Kwai `/p/` link carries a short code. Check `linkType` before treating a value as a publication ID.
+
+### Upgrading from 1.1.0
+
+Keep `new SocialMediaUrlIdExtractor()` or inject `UrlValidator` to retain the existing six-platform behavior. The public signatures, DTO fields, exception types and original `TikTokExtractor` remain unchanged. Existing applications can keep their installed 1.x validator. Updating the validator separately can change which URLs it classifies, especially when upgrading from 1.0.x.
+
+When opting in, use `Enums\ExtendedPlatformsEnum` from the validator to interpret `provider`. Review category allowlists and exhaustive matches on `PlatformsCategoriesEnum`, which adds `clip`, `comment`, `collection`, `list`, `starter_pack`, `chat` and `image` in validator 1.2. The existing provider strings `Tiktok` and `Youtube` keep their spelling.
+
 ## Result fields and 1.x compatibility
 
-`extract()` returns a `SocialMediaUrlIdExtractorDto`. Existing code can keep reading `url`, `id`, `provider` and `resourceType` and using the four-argument constructor. The three new optional constructor arguments default to `null`.
+`extract()` returns a `SocialMediaUrlIdExtractorDto`. Existing code can keep reading `url`, `id`, `provider` and `resourceType` and using the four-argument constructor. The three optional constructor arguments added in 1.1 default to `null`.
 
 | Field | Meaning |
 | --- | --- |
@@ -39,7 +71,7 @@ Unsupported providers or categories throw `Exception`. A URL that does not match
 | `canonicalId` | Content ID as a string. Usually matches `id` for direct content links. It is `null` for redirects, profiles, channels and posts without an identifiable content ID. |
 | `linkType` | `direct`, `short` or `share` for extracted URLs. Use this field to detect redirects. |
 
-`json_encode($result)` includes the three new keys even when their values are `null`. If a consumer requires exactly the original four keys, select them before encoding.
+`json_encode($result)` includes all seven keys even when their values are `null`. If a consumer requires exactly the original four keys, select them before encoding.
 
 ```php
 $legacy = array_intersect_key((array) $result, array_flip(['url', 'id', 'provider', 'resourceType']));
@@ -62,6 +94,8 @@ Some Facebook URLs previously returned a PHP filename as the ID. The extractor n
 Validator 1.0.11 classifies the last two examples as profiles, so `extract()` throws `InvalidArgumentException` for them. Upgrade the validator alongside the extractor to a release that recognizes these routes before relying on them.
 
 ## Query parameters
+
+For the extended routes, the first occurrence of each parameter wins regardless of case. For example, `player.twitch.tv/?Video=v00123&video=v456` returns `00123`.
 
 For Facebook and YouTube, extraction uses the first occurrence of the exact parameter name and ignores the fragment. For example, `watch?V=Tracking&v=ActualVideo` returns `ActualVideo`. If the exact name is absent, the first case-insensitive match is used for compatibility. The public `extract()` method requires the validator to recognize the URL first.
 
@@ -113,7 +147,7 @@ echo $result->linkType;     // short
 // $result->canonicalId and $result->urn are null.
 ```
 
-For `short` and `share` links, `id` holds the redirect token. The extractor does not follow redirects, so `canonicalId` and `urn` stay null. A legacy category such as `profile` for `lnkd.in` cannot confirm the destination. A `youtu.be` URL carries the video ID directly.
+For `short` and `share` links, `id` holds the token, or the handle for a Kwai profile share without a token. The extractor does not follow redirects, so `canonicalId` and `urn` stay null. A legacy category such as `profile` for `lnkd.in` cannot confirm the destination. A `youtu.be` URL carries the video ID directly.
 
 The table shows the results when the installed validator recognizes each format. Support for individual share routes varies by validator version.
 
@@ -130,7 +164,7 @@ The table shows the results when the installed validator recognizes each format.
 
 ## Validator compatibility
 
-The [URL validator](https://github.com/andreinocenti/php-social-media-url-validator/issues/1) supplies the provider and category. The extractor supports the validator's 1.x series. Available categories depend on the installed version. For example, the `PLAYLIST` enum case was added in 1.0.4, `STORY` in 1.0.8 and `GROUP` in 1.0.11.
+The [URL validator](https://github.com/andreinocenti/php-social-media-url-validator) supplies the provider and category. The extractor supports the validator's 1.x series. Available categories depend on the installed version. For example, the `PLAYLIST` enum case was added in 1.0.4, `STORY` in 1.0.8 and `GROUP` in 1.0.11.
 
 Version 1.0.11 supports YouTube Shorts, X `/statuses/`, LinkedIn activity posts and several short links. The following formats require additional classification support from the validator.
 
